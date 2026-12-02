@@ -12,12 +12,20 @@ class Student extends Model
 {
     use HasFactory;
 
+    public const STATUSES = [
+        'belum_kp' => 'Belum KP',
+        'kp_aktif' => 'KP Aktif',
+        'alumni' => 'Alumni',
+        'nonaktif' => 'Nonaktif',
+    ];
+
     protected $fillable = [
         'user_id',
         'npm',
         'faculty',
         'major',
         'phone',
+        'status',
     ];
 
     public function user(): BelongsTo

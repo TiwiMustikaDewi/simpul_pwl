@@ -153,13 +153,13 @@ class ExperienceController extends Controller
                 'selection_process' => $validated['selection_process'],
                 'skills_used' => $validated['skills_used'],
                 'experience_review' => $validated['experience_review'],
-                'is_validated' => true,
+                'is_validated' => false,
             ]
         );
 
         return redirect()->route('mahasiswa.experiences.index')->with(
             'success',
-            'Terima kasih! Ulasan pengalaman KP Anda berhasil disimpan dan diterbitkan sebagai referensi bagi rekan mahasiswa lainnya.'
+            'Ulasan berhasil dikirim dan menunggu persetujuan admin. Ulasan akan tampil di direktori setelah disetujui.'
         );
     }
 }

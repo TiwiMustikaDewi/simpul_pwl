@@ -3,7 +3,7 @@
 @section('title', $title)
 
 @section('content')
-    <div class="workflow-page-header">
+    <div class="workflow-page-header{{ in_array($section, ['people', 'companies', 'applications', 'groups', 'monitoring', 'sidang', 'experiences'], true) ? ' workflow-page-header-inline' : '' }}">
         <a
             href="{{ route('admin.dashboard') }}"
             class="workflow-back-button"

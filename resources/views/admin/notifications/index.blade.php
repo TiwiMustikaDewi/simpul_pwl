@@ -5,13 +5,11 @@
 @push('styles')
 <style>
     .notification-page { width: 100%; max-width: 1280px; margin: 8px auto 0; }
-    .notification-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-    .notification-breadcrumb { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: #64748b; font-size: 13px; }
-    .notification-breadcrumb a { display: inline-flex; align-items: center; gap: 6px; color: #64748b; }
-    .notification-breadcrumb a:hover { color: #2563eb; }
-    .notification-breadcrumb > span:last-child { color: #2563eb; font-weight: 600; }
-    .notification-title { margin: 0; color: #0f172a; font-size: 27px; font-weight: 700; line-height: 1.3; letter-spacing: -.4px; }
-    .notification-description { margin: 6px 0 0; color: #64748b; font-size: 15px; line-height: 1.55; }
+    .notification-heading { margin-bottom: 22px; }
+    .notification-heading .page-top { margin-bottom: 0; }
+    .notification-read-all-form { flex: 0 0 auto; margin: 0; }
+    .notification-heading .notification-title { margin: 0; color: #0f172a; font-size: 27px; font-weight: 700; line-height: 1.3; letter-spacing: -.4px; }
+    .notification-heading .notification-description { margin: 6px 0 0; color: #64748b; font-size: 15px; line-height: 1.55; }
     .notification-read-all { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 30px; background: #fff; color: #334155; font: inherit; font-size: 12px; font-weight: 600; }
     .notification-read-all iconify-icon { color: #2563eb; }
     .notification-read-all:hover { border-color: #93c5fd; background: #f8fbff; }
@@ -55,7 +53,8 @@
         .notification-message { font-size: 13px; }
     }
     @media (max-width: 650px) {
-        .notification-heading { flex-direction: column; margin-bottom: 18px; }
+        .notification-heading { margin-bottom: 18px; }
+        .notification-heading .page-top { align-items: flex-start; flex-direction: column; }
         .notification-read-all { padding: 9px 13px; font-size: 11px; }
         .notification-tabs { gap: 7px; margin-bottom: 16px; padding-bottom: 10px; }
         .notification-tab { padding: 8px 13px; font-size: 12px; }
@@ -69,7 +68,6 @@
     }
     @media (max-width: 420px) {
         .notification-title { font-size: 22px; }
-        .notification-breadcrumb { font-size: 12px; }
         .notification-card-main { gap: 8px; }
         .notification-tab { padding: 8px 11px; }
         .notification-tab-count { min-width: 20px; height: 20px; font-size: 10px; }
@@ -79,29 +77,29 @@
 
 @section('content')
 <div class="notification-page">
-    <div class="notification-heading">
-        <div>
-            <div class="notification-breadcrumb">
-                <a href="{{ route('admin.dashboard') }}">
-                    <iconify-icon icon="lucide:arrow-left" width="18" height="18" aria-hidden="true"></iconify-icon>
-                    <span>Dashboard</span>
-                </a>
-                <span aria-hidden="true">/</span>
-                <span>Pusat Notifikasi</span>
+    <div class="workflow-page-header workflow-page-header-inline notification-heading">
+        <a
+            href="{{ route('admin.dashboard') }}"
+            class="workflow-back-button"
+            aria-label="Kembali ke Dashboard"
+        >
+            <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
+        </a>
+        <div class="page-top">
+            <div>
+                <h1 class="notification-title">Pusat Notifikasi &amp; Pemberitahuan</h1>
+                <p class="notification-description">Pantau seluruh pengajuan baru dan riwayat perkembangan administrasi Kuliah Praktik.</p>
             </div>
-            <h1 class="notification-title">Pusat Notifikasi &amp; Pemberitahuan</h1>
-            <p class="notification-description">Pantau seluruh pengajuan baru dan riwayat perkembangan administrasi Kuliah Praktik.</p>
+            @if ($unreadCount > 0)
+                <form action="{{ route('admin.notifications.read-all') }}" method="POST" class="notification-read-all-form">
+                    @csrf
+                    <button class="notification-read-all" type="submit">
+                        <iconify-icon icon="lucide:check-check" width="20" height="20" aria-hidden="true"></iconify-icon>
+                        <span>Tandai Semua Sudah Dibaca</span>
+                    </button>
+                </form>
+            @endif
         </div>
-
-        @if ($unreadCount > 0)
-            <form action="{{ route('admin.notifications.read-all') }}" method="POST">
-                @csrf
-                <button class="notification-read-all" type="submit">
-                    <iconify-icon icon="lucide:check-check" width="20" height="20" aria-hidden="true"></iconify-icon>
-                    <span>Tandai Semua Sudah Dibaca</span>
-                </button>
-            </form>
-        @endif
     </div>
 
     @if (session('success'))

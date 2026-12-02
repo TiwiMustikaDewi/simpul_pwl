@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
+use App\Http\Controllers\Admin\PeopleController as AdminPeopleController;
 use App\Http\Controllers\Admin\WorkflowController as AdminWorkflowController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
@@ -77,11 +78,28 @@ Route::middleware(['auth', 'role:admin'])
             ->whereNumber('notification')
             ->name('notifications.destroy');
 
-        Route::get('/pengguna', [AdminWorkflowController::class, 'people'])
+        Route::get('/pengguna', [AdminPeopleController::class, 'index'])
             ->name('pengguna.index');
+        Route::get('/pengguna/tambah/{role}', [AdminPeopleController::class, 'create'])
+            ->whereIn('role', ['student', 'supervisor'])
+            ->name('pengguna.create');
+        Route::post('/pengguna', [AdminPeopleController::class, 'store'])
+            ->name('pengguna.store');
+        Route::get('/pengguna/{person}/edit', [AdminPeopleController::class, 'edit'])
+            ->name('pengguna.edit');
+        Route::put('/pengguna/{person}', [AdminPeopleController::class, 'update'])
+            ->name('pengguna.update');
+        Route::delete('/pengguna/{person}', [AdminPeopleController::class, 'destroy'])
+            ->name('pengguna.destroy');
 
         Route::get('/perusahaan', [AdminWorkflowController::class, 'companies'])
             ->name('companies.index');
+        Route::get('/perusahaan/{company}', [AdminWorkflowController::class, 'showCompany'])
+            ->whereNumber('company')
+            ->name('companies.show');
+        Route::get('/perusahaan/{company}/edit', [AdminWorkflowController::class, 'editCompany'])
+            ->whereNumber('company')
+            ->name('companies.edit');
         Route::post('/perusahaan', [AdminWorkflowController::class, 'storeCompany'])
             ->name('companies.store');
         Route::put('/perusahaan/{company}', [AdminWorkflowController::class, 'updateCompany'])
@@ -90,6 +108,9 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/pengajuan', [AdminWorkflowController::class, 'applications'])
             ->name('applications.index');
+        Route::get('/pengajuan/{internship}/edit', [AdminWorkflowController::class, 'editApplication'])
+            ->whereNumber('internship')
+            ->name('applications.edit');
         Route::post('/pengajuan/{internship}/verifikasi', [AdminWorkflowController::class, 'reviewApplication'])
             ->whereNumber('internship')
             ->name('applications.review');
@@ -104,6 +125,22 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/monitoring', [AdminWorkflowController::class, 'monitoring'])
             ->name('monitoring.index');
+        Route::get('/monitoring/{internship}/logbook', [AdminWorkflowController::class, 'showMonitoringLogbook'])
+            ->whereNumber('internship')
+            ->name('monitoring.logbook');
+        Route::get('/monitoring/{internship}/reports', [AdminWorkflowController::class, 'showMonitoringReports'])
+            ->whereNumber('internship')
+            ->name('monitoring.reports');
+        Route::get('/monitoring/{internship}/reports/{report}/download', [AdminWorkflowController::class, 'downloadMonitoringReport'])
+            ->whereNumber('internship')
+            ->whereNumber('report')
+            ->name('monitoring.reports.download');
+        Route::get('/monitoring/{internship}/status', [AdminWorkflowController::class, 'editMonitoringStatus'])
+            ->whereNumber('internship')
+            ->name('monitoring.status.edit');
+        Route::patch('/monitoring/{internship}/status', [AdminWorkflowController::class, 'updateMonitoringStatus'])
+            ->whereNumber('internship')
+            ->name('monitoring.status.update');
 
         Route::get('/sidang', [AdminWorkflowController::class, 'sidang'])
             ->name('sidang.index');
@@ -113,6 +150,12 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/pengalaman', [AdminWorkflowController::class, 'experiences'])
             ->name('experiences.index');
+        Route::get('/pengalaman/{experience}', [AdminWorkflowController::class, 'showExperience'])
+            ->whereNumber('experience')
+            ->name('experiences.show');
+        Route::patch('/pengalaman/{experience}/moderasi', [AdminWorkflowController::class, 'moderateExperience'])
+            ->whereNumber('experience')
+            ->name('experiences.moderate');
         Route::patch('/pengalaman/{experience}/validasi', [AdminWorkflowController::class, 'validateExperience'])
             ->whereNumber('experience')
             ->name('experiences.validate');

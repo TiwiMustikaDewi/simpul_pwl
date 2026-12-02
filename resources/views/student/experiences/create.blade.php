@@ -25,14 +25,14 @@
         <div class="alert-box success" style="margin-bottom: 20px;">
             <span>✓</span>
             <div>
-                <strong>Ulasan Anda Telah Divalidasi oleh Admin Jurusan!</strong> Ulasan ini kini tampil di katalog sebagai referensi bagi mahasiswa lain.
+                <strong>Ulasan Anda Telah Disetujui Admin Jurusan.</strong> Ulasan ini tampil di katalog. Jika Anda mengirim perubahan, ulasan akan ditinjau kembali sebelum ditampilkan.
             </div>
         </div>
     @elseif ($experience)
         <div class="alert-box info" style="margin-bottom: 20px;">
             <span>ℹ</span>
             <div>
-                <strong>Ulasan Sedang Ditinjau Admin:</strong> Ulasan pengalaman Anda telah tersimpan dan sedang menunggu validasi oleh Admin Jurusan.
+                <strong>Ulasan Belum Disetujui:</strong> Ulasan ini belum tampil di katalog. Admin akan meninjaunya sebelum diterbitkan.
             </div>
         </div>
     @endif
@@ -117,7 +117,7 @@
             </a>
             <button type="submit" class="btn-brand">
                 <iconify-icon icon="lucide:send" width="16" height="16"></iconify-icon>
-                <span>Simpan & Terbitkan Ulasan</span>
+                <span>{{ $experience ? 'Kirim Perubahan untuk Ditinjau' : 'Kirim Ulasan untuk Ditinjau' }}</span>
             </button>
         </div>
     </form>

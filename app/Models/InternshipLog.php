@@ -13,8 +13,15 @@ class InternshipLog extends Model
     protected $fillable = [
         'internship_id',
         'date',
+        'start_time',
+        'end_time',
         'activity',
         'description',
+        'output',
+        'obstacle',
+        'solution',
+        'documentation_path',
+        'documentation_url',
         'status',
         'supervisor_note',
     ];

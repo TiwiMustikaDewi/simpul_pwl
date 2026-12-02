@@ -119,7 +119,28 @@
                 </div>
 
                 <div class="timeline-body">
-                    <p style="white-space: pre-line;">{{ $log->description }}</p>
+                    <p style="white-space: pre-line;"><strong>Deskripsi Aktivitas:</strong><br>{{ $log->description }}</p>
+                    <p style="margin-top: 8px;">
+                        <strong>Jam kerja:</strong>
+                        @if ($log->start_time && $log->end_time)
+                            {{ \Carbon\Carbon::parse($log->start_time)->format('H.i') }}–{{ \Carbon\Carbon::parse($log->end_time)->format('H.i') }} WIB
+                        @else
+                            Belum dicatat
+                        @endif
+                    </p>
+                    <p><strong>Output / hasil:</strong> {{ $log->output ?? 'Belum dicatat' }}</p>
+                    @if ($log->obstacle)
+                        <p><strong>Kendala:</strong> {{ $log->obstacle }}</p>
+                    @endif
+                    @if ($log->solution)
+                        <p><strong>Solusi:</strong> {{ $log->solution }}</p>
+                    @endif
+                    @if ($log->documentation_path)
+                        <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($log->documentation_path) }}" target="_blank" rel="noopener noreferrer">Lihat file dokumentasi</a>
+                    @endif
+                    @if ($log->documentation_url)
+                        <a href="{{ $log->documentation_url }}" target="_blank" rel="noopener noreferrer">Buka tautan dokumentasi</a>
+                    @endif
 
                     @if ($log->supervisor_note)
                         <div class="review-note">

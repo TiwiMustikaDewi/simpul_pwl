@@ -33,12 +33,12 @@
         <div style="margin-bottom: 14px;">
             <iconify-icon icon="lucide:clipboard-list" width="42" height="42" style="color: #94a3b8;"></iconify-icon>
         </div>
-        <h3 style="font-size: 16px; font-weight: 700;">Belum Ada Pelaksanaan KP Aktif</h3>
+        <h3 style="font-size: 16px; font-weight: 700;">Logbook Belum Tersedia</h3>
         <p style="font-size: 13px; color: var(--muted); max-width: 480px; margin: 4px auto 16px;">
-            Fitur logbook harian dapat diakses setelah pengajuan kesiapan KP kamu disetujui oleh Admin Jurusan dan Dosen Pembimbing telah ditetapkan.
+            Logbook dapat diisi setelah pengajuan KP disetujui dan tanggal mulai KP tercapai. Pastikan Dosen Pembimbing telah ditetapkan agar catatan dapat ditinjau.
         </p>
-        <a href="{{ route('mahasiswa.applications.create') }}" class="btn-brand">
-            Ajukan Kesiapan KP Sekarang
+        <a href="{{ route('mahasiswa.dashboard') }}" class="btn-brand">
+            Lihat Status KP
         </a>
     </div>
 @else
@@ -67,13 +67,24 @@
             <span>Tambah Catatan Kegiatan Harian</span>
         </h3>
 
-        <form action="{{ route('mahasiswa.logbook.store') }}" method="POST">
+        <form action="{{ route('mahasiswa.logbook.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
+
+            @if ($errors->any())
+                <div role="alert" style="margin-bottom: 16px; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 12.5px;">
+                    <strong>Periksa kembali catatan kegiatan:</strong>
+                    <ul style="padding-left: 18px; margin-top: 6px;">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             <div class="logbook-input-grid">
                 <div>
                     <label for="date" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Tanggal Kegiatan <span style="color: red;">*</span>
+                        Hari &amp; Tanggal <span style="color: red;">*</span>
                     </label>
                     <input
                         type="date"
@@ -101,18 +112,126 @@
                 </div>
             </div>
 
+            <div class="logbook-input-grid">
+                <div>
+                    <label for="start_time" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                        Jam Mulai (WIB) <span style="color: red;">*</span>
+                    </label>
+                    <input
+                        type="time"
+                        name="start_time"
+                        id="start_time"
+                        value="{{ old('start_time') }}"
+                        required
+                        style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
+                    >
+                </div>
+
+                <div>
+                    <label for="end_time" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                        Jam Selesai (WIB) <span style="color: red;">*</span>
+                    </label>
+                    <input
+                        type="time"
+                        name="end_time"
+                        id="end_time"
+                        value="{{ old('end_time') }}"
+                        required
+                        style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
+                    >
+                </div>
+            </div>
+
             <div style="margin-bottom: 16px;">
                 <label for="description" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                    Uraian Detail Pekerjaan yang Dilakukan <span style="color: red;">*</span>
+                    Deskripsi Aktivitas <span style="color: red;">*</span>
                 </label>
                 <textarea
                     name="description"
                     id="description"
                     rows="3"
                     required
-                    placeholder="Jelaskan secara terperinci apa yang dikerjakan, kendala yang dihadapi, serta hasil yang dicapai hari ini..."
+                    maxlength="5000"
+                    placeholder="Jelaskan bagian spesifik yang dikerjakan. Contoh: merancang alur autentikasi dan menguji validasi form login."
                     style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
                 >{{ old('description') }}</textarea>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <label for="output" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                    Output / Hasil yang Dicapai <span style="color: red;">*</span>
+                </label>
+                <textarea
+                    name="output"
+                    id="output"
+                    rows="2"
+                    required
+                    maxlength="5000"
+                    placeholder="Contoh: wireframe halaman beranda selesai atau 2 endpoint API berhasil diuji."
+                    style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
+                >{{ old('output') }}</textarea>
+            </div>
+
+            <div class="logbook-input-grid">
+                <div>
+                    <label for="obstacle" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                        Kendala <span style="color: var(--muted);">(Opsional)</span>
+                    </label>
+                    <textarea
+                        name="obstacle"
+                        id="obstacle"
+                        rows="2"
+                        maxlength="5000"
+                        placeholder="Jelaskan kendala yang ditemui, jika ada."
+                        style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
+                    >{{ old('obstacle') }}</textarea>
+                </div>
+
+                <div>
+                    <label for="solution" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                        Solusi <span style="color: var(--muted);">(Opsional)</span>
+                    </label>
+                    <textarea
+                        name="solution"
+                        id="solution"
+                        rows="2"
+                        maxlength="5000"
+                        placeholder="Jelaskan cara mengatasi kendala tersebut, jika ada."
+                        style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
+                    >{{ old('solution') }}</textarea>
+                </div>
+            </div>
+
+            <div class="logbook-input-grid">
+                <div>
+                    <label for="documentation_file" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                        Dokumentasi / Paraf <span style="color: red;">*</span>
+                    </label>
+                    <input
+                        type="file"
+                        name="documentation_file"
+                        id="documentation_file"
+                        accept=".jpg,.jpeg,.png,.pdf"
+                        style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px;"
+                    >
+                    <small style="display: block; color: var(--muted); margin-top: 4px;">JPG, PNG, atau PDF; maksimal 10 MB.</small>
+                </div>
+
+                <div>
+                    <label for="documentation_url" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                        atau Tautan Dokumentasi
+                    </label>
+                    <input
+                        type="url"
+                        name="documentation_url"
+                        id="documentation_url"
+                        value="{{ old('documentation_url') }}"
+                        maxlength="2048"
+                        placeholder="https://..."
+                        style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
+                    >
+                    <small style="display: block; color: var(--muted); margin-top: 4px;">Unggah file atau isi tautan; minimal salah satu wajib.</small>
+                </div>
             </div>
 
             <div style="display: flex; justify-content: flex-end;">
@@ -135,9 +254,10 @@
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                     <thead>
                         <tr style="background: #f8fbff; border-bottom: 2px solid var(--border); text-align: left;">
-                            <th style="padding: 12px 14px;">Tanggal</th>
+                            <th style="padding: 12px 14px;">Hari &amp; Tanggal</th>
+                            <th style="padding: 12px 14px;">Jam Kerja</th>
                             <th style="padding: 12px 14px;">Aktivitas</th>
-                            <th style="padding: 12px 14px;">Uraian Pekerjaan</th>
+                            <th style="padding: 12px 14px;">Rincian Kegiatan</th>
                             <th style="padding: 12px 14px;">Status Validasi</th>
                             <th style="padding: 12px 14px;">Catatan Dosen</th>
                         </tr>
@@ -146,13 +266,42 @@
                         @foreach ($logs as $log)
                             <tr style="border-bottom: 1px solid var(--border);">
                                 <td style="padding: 12px 14px; white-space: nowrap; font-weight: 600; color: #475569;">
-                                    {{ $log->date->format('d M Y') }}
+                                    {{ $log->date->locale('id')->translatedFormat('l, d F Y') }}
+                                </td>
+                                <td style="padding: 12px 14px; white-space: nowrap; color: #475569;">
+                                    @if ($log->start_time && $log->end_time)
+                                        {{ \Carbon\Carbon::parse($log->start_time)->format('H.i') }}–{{ \Carbon\Carbon::parse($log->end_time)->format('H.i') }} WIB
+                                    @else
+                                        Belum dicatat
+                                    @endif
                                 </td>
                                 <td style="padding: 12px 14px; font-weight: 600; color: var(--text);">
                                     {{ $log->activity }}
                                 </td>
                                 <td style="padding: 12px 14px; color: #334155; line-height: 1.4;">
-                                    {{ $log->description }}
+                                    <details>
+                                        <summary style="cursor: pointer; color: var(--brand-primary); font-weight: 600;">Lihat detail kegiatan</summary>
+                                        <div style="min-width: 240px; padding-top: 8px; white-space: pre-line;">
+                                            <strong>Deskripsi aktivitas</strong>
+                                            <p>{{ $log->description }}</p>
+                                            <strong>Output / hasil</strong>
+                                            <p>{{ $log->output ?? 'Belum dicatat' }}</p>
+                                            @if ($log->obstacle)
+                                                <strong>Kendala</strong>
+                                                <p>{{ $log->obstacle }}</p>
+                                            @endif
+                                            @if ($log->solution)
+                                                <strong>Solusi</strong>
+                                                <p>{{ $log->solution }}</p>
+                                            @endif
+                                            @if ($log->documentation_path)
+                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($log->documentation_path) }}" target="_blank" rel="noopener noreferrer">Lihat file dokumentasi</a>
+                                            @endif
+                                            @if ($log->documentation_url)
+                                                <a href="{{ $log->documentation_url }}" target="_blank" rel="noopener noreferrer">Buka tautan dokumentasi</a>
+                                            @endif
+                                        </div>
+                                    </details>
                                 </td>
                                 <td style="padding: 12px 14px; white-space: nowrap;">
                                     <span class="badge-quota {{ $log->status === 'approved' ? 'success' : ($log->status === 'revision' ? 'danger' : 'warning') }}">
