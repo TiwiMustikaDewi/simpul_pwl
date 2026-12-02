@@ -159,28 +159,31 @@
 </div>
 
 <div
-    class="admin-logout-modal"
+    class="simpul-popup-backdrop"
     id="adminLogoutModal"
     role="dialog"
     aria-modal="true"
     aria-labelledby="adminLogoutModalTitle"
+    aria-describedby="adminLogoutModalDesc"
     aria-hidden="true"
 >
-    <div class="admin-logout-dialog">
-        <div class="admin-logout-icon">
-            <iconify-icon icon="lucide:log-out" width="32" height="32" aria-hidden="true"></iconify-icon>
+    <div class="simpul-popup-card" data-tone="danger">
+        <div class="simpul-popup-accent"></div>
+        <div class="simpul-popup-icon" aria-hidden="true">
+            <iconify-icon icon="lucide:log-out" width="22" height="22" aria-hidden="true"></iconify-icon>
         </div>
-        <h2 class="admin-logout-title" id="adminLogoutModalTitle">Konfirmasi Keluar Akun</h2>
-        <p class="admin-logout-description">
+        <span class="simpul-popup-badge">Sesi Akun</span>
+        <h2 class="simpul-popup-title" id="adminLogoutModalTitle">Konfirmasi Keluar Akun</h2>
+        <p class="simpul-popup-desc" id="adminLogoutModalDesc">
             Apakah Anda yakin ingin keluar dari sistem SIMPUL? Anda harus login kembali untuk mengakses portal admin.
         </p>
-        <div class="admin-logout-actions">
-            <button type="button" class="admin-logout-button admin-logout-cancel" id="cancelAdminLogout">
+        <div class="simpul-popup-actions is-split">
+            <button type="button" class="simpul-popup-btn simpul-popup-btn-cancel" id="cancelAdminLogout">
                 Batal
             </button>
             <form action="{{ route('logout') }}" method="POST" class="admin-logout-confirm-form">
                 @csrf
-                <button type="submit" class="admin-logout-button admin-logout-confirm">
+                <button type="submit" class="simpul-popup-btn simpul-popup-btn-danger">
                     Ya, Keluar Akun
                 </button>
             </form>
@@ -336,6 +339,7 @@
     });
 </script>
 
+@include('partials.simpul-feedback-modal')
 @stack('scripts')
 </body>
 </html>

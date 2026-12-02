@@ -77,7 +77,16 @@
                                 <button type="submit">Tandai dibaca</button>
                             </form>
                         @endif
-                        <form action="{{ route('dosen.notifications.destroy', $notification) }}" method="POST">
+                        <form
+                            action="{{ route('dosen.notifications.destroy', $notification) }}"
+                            method="POST"
+                            data-simpul-confirm="Notifikasi yang dihapus tidak dapat dikembalikan. Lanjutkan menghapus notifikasi ini?"
+                            data-simpul-confirm-title="Hapus Notifikasi"
+                            data-simpul-confirm-label="Ya, Hapus"
+                            data-simpul-confirm-badge="Notifikasi"
+                            data-simpul-confirm-tone="danger"
+                            data-simpul-confirm-icon="trash"
+                        >
                             @csrf
                             @method('DELETE')
                             <button type="submit" aria-label="Hapus notifikasi">Hapus</button>

@@ -160,7 +160,16 @@
                             </form>
                         @endif
 
-                        <form action="{{ route('admin.notifications.destroy', $notification) }}" method="POST" onsubmit="return confirm('Hapus notifikasi ini?');">
+                        <form
+                            action="{{ route('admin.notifications.destroy', $notification) }}"
+                            method="POST"
+                            data-simpul-confirm="Notifikasi yang dihapus tidak dapat dikembalikan. Lanjutkan menghapus notifikasi ini?"
+                            data-simpul-confirm-title="Hapus Notifikasi"
+                            data-simpul-confirm-label="Ya, Hapus"
+                            data-simpul-confirm-badge="Notifikasi"
+                            data-simpul-confirm-tone="danger"
+                            data-simpul-confirm-icon="trash"
+                        >
                             @csrf
                             @method('DELETE')
                             <button class="notification-action-delete" type="submit" title="Hapus notifikasi" aria-label="Hapus notifikasi">

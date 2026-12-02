@@ -111,7 +111,17 @@
                             </form>
                         @endif
 
-                        <form action="{{ route('mahasiswa.notifications.destroy', $notif->id) }}" method="POST" style="margin: 0;" onsubmit="return confirm('Hapus notifikasi ini?');">
+                        <form
+                            action="{{ route('mahasiswa.notifications.destroy', $notif->id) }}"
+                            method="POST"
+                            style="margin: 0;"
+                            data-simpul-confirm="Notifikasi yang dihapus tidak dapat dikembalikan. Lanjutkan menghapus notifikasi ini?"
+                            data-simpul-confirm-title="Hapus Notifikasi"
+                            data-simpul-confirm-label="Ya, Hapus"
+                            data-simpul-confirm-badge="Notifikasi"
+                            data-simpul-confirm-tone="danger"
+                            data-simpul-confirm-icon="trash"
+                        >
                             @csrf
                             @method('DELETE')
                             <button type="submit" title="Hapus notifikasi" style="background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; font-size: 12px; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; transition: all .15s;" onmouseover="this.style.color='#ef4444'; this.style.borderColor='#fecaca'; this.style.background='#fef2f2';" onmouseout="this.style.color='#94a3b8'; this.style.borderColor='transparent'; this.style.background='none';">

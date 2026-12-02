@@ -307,7 +307,16 @@
                 </div>
             </a>
 
-            <form action="{{ route('logout') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin keluar dari akun Dosen?');">
+            <form
+                action="{{ route('logout') }}"
+                method="POST"
+                data-simpul-confirm="Apakah Anda yakin ingin keluar dari sistem SIMPUL? Anda harus login kembali untuk mengakses portal dosen."
+                data-simpul-confirm-title="Konfirmasi Keluar Akun"
+                data-simpul-confirm-label="Ya, Keluar Akun"
+                data-simpul-confirm-badge="Sesi Akun"
+                data-simpul-confirm-tone="danger"
+                data-simpul-confirm-icon="logout"
+            >
                 @csrf
                 <button type="submit" class="btn btn-outline" title="Keluar dari akun">Logout</button>
             </form>
@@ -398,6 +407,7 @@
     </div>
 </div>
 
+@include('partials.simpul-feedback-modal')
 @stack('scripts')
 <script>
     const searchInput = document.getElementById('dashboardSearch');
