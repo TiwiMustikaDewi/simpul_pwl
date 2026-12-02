@@ -28,18 +28,23 @@
 
 <!-- NOTICE STATUS MAHASISWA -->
 @if ($completedInternship)
-    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 14px; padding: 18px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+    @php($experiencePending = $myExperience && ! $myExperience->is_validated)
+    <div style="background: {{ $experiencePending ? '#fffbeb' : '#ecfdf5' }}; border: 1px solid {{ $experiencePending ? '#fde68a' : '#a7f3d0' }}; border-radius: 14px; padding: 18px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="width: 40px; height: 40px; border-radius: 50%; background: #d1fae5; color: #059669; display: grid; place-items: center; flex-shrink: 0;">
-                <iconify-icon icon="lucide:award" width="20" height="20"></iconify-icon>
+            <div style="width: 40px; height: 40px; border-radius: 50%; background: {{ $experiencePending ? '#fef3c7' : '#d1fae5' }}; color: {{ $experiencePending ? '#a16207' : '#059669' }}; display: grid; place-items: center; flex-shrink: 0;">
+                <iconify-icon icon="{{ $experiencePending ? 'lucide:clock' : 'lucide:award' }}" width="20" height="20"></iconify-icon>
             </div>
             <div>
-                <div style="font-weight: 600; font-size: 14px; color: #065f46;">
+                <div style="font-weight: 600; font-size: 14px; color: {{ $experiencePending ? '#92400e' : '#065f46' }};">
                     Selamat! Anda telah menyelesaikan KP di {{ $completedInternship->company->name }}.
                 </div>
-                <div style="font-size: 12.5px; color: #047857; margin-top: 2px;">
+                <div style="font-size: 12.5px; color: {{ $experiencePending ? '#a16207' : '#047857' }}; margin-top: 2px;">
                     @if ($myExperience)
-                        Ulasan Anda telah tersimpan dan membantu adik tingkat menentukan referensi KP mereka.
+                        @if ($myExperience->is_validated)
+                            Ulasan Anda telah disetujui dan tampil sebagai referensi bagi mahasiswa lain.
+                        @else
+                            Ulasan Anda menunggu persetujuan admin dan belum tampil di direktori mahasiswa.
+                        @endif
                     @else
                         Bagikan pengalaman Anda seputar proses seleksi dan suasana kerja untuk membantu adik-adik tingkat.
                     @endif

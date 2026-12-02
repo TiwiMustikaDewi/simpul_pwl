@@ -547,122 +547,6 @@
                 border-radius: 14px !important;
             }
         }
-
-        /* ---------- LOGOUT CONFIRMATION MODAL ---------- */
-        .logout-modal-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(4px);
-            z-index: 9999;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            opacity: 0;
-            transition: opacity 0.2s ease;
-        }
-
-        .logout-modal-backdrop.is-active {
-            display: flex;
-            opacity: 1;
-        }
-
-        .logout-modal-card {
-            background: #ffffff;
-            border-radius: 20px;
-            width: 100%;
-            max-width: 420px;
-            padding: 28px 24px;
-            text-align: center;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
-            transform: scale(0.95);
-            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-
-        .logout-modal-backdrop.is-active .logout-modal-card {
-            transform: scale(1);
-        }
-
-        .logout-modal-icon {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            background: #fee2e2;
-            color: #dc2626;
-            display: grid;
-            place-items: center;
-            margin: 0 auto 16px;
-            border: 4px solid #fef2f2;
-        }
-
-        .logout-modal-title {
-            font-size: 18px;
-            font-weight: 700;
-            color: #0f172a;
-            margin: 0 0 8px;
-        }
-
-        .logout-modal-desc {
-            font-size: 13.5px;
-            color: #64748b;
-            line-height: 1.55;
-            margin: 0 0 24px;
-        }
-
-        .logout-modal-actions {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .logout-modal-btn {
-            flex: 1;
-            padding: 11px 18px;
-            border-radius: 12px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-family: inherit;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid transparent;
-        }
-
-        .logout-modal-btn.btn-cancel {
-            background: #f1f5f9;
-            color: #475569;
-            border-color: #e2e8f0;
-        }
-
-        .logout-modal-btn.btn-cancel:hover {
-            background: #e2e8f0;
-            color: #0f172a;
-        }
-
-        .logout-modal-btn.btn-confirm {
-            background: #dc2626;
-            color: #ffffff;
-            border-color: #dc2626;
-            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
-            width: 100%;
-        }
-
-        .logout-modal-btn.btn-confirm:hover {
-            background: #b91c1c;
-            border-color: #b91c1c;
-        }
-
-        @media (max-width: 480px) {
-            .logout-modal-actions {
-                flex-direction: column-reverse;
-            }
-            .logout-modal-actions form {
-                width: 100%;
-            }
-        }
     </style>
     @stack('styles')
 </head>
@@ -832,22 +716,24 @@
     </div>
 
     <!-- LOGOUT CONFIRMATION MODAL -->
-    <div id="logoutModal" class="logout-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
-        <div class="logout-modal-card">
-            <div class="logout-modal-icon">
-                <iconify-icon icon="lucide:log-out" width="28" height="28"></iconify-icon>
+    <div id="logoutModal" class="simpul-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle" aria-describedby="logoutModalDesc" aria-hidden="true">
+        <div class="simpul-popup-card" data-tone="danger">
+            <div class="simpul-popup-accent"></div>
+            <div class="simpul-popup-icon" aria-hidden="true">
+                <iconify-icon icon="lucide:log-out" width="22" height="22"></iconify-icon>
             </div>
-            <h3 id="logoutModalTitle" class="logout-modal-title">Konfirmasi Keluar Akun</h3>
-            <p class="logout-modal-desc">
+            <span class="simpul-popup-badge">Sesi Akun</span>
+            <h2 id="logoutModalTitle" class="simpul-popup-title">Konfirmasi Keluar Akun</h2>
+            <p id="logoutModalDesc" class="simpul-popup-desc">
                 Apakah Anda yakin ingin keluar dari sistem SIMPUL? Anda harus login kembali untuk mengakses portal mahasiswa.
             </p>
-            <div class="logout-modal-actions">
-                <button type="button" class="logout-modal-btn btn-cancel" id="cancelLogoutBtn">
+            <div class="simpul-popup-actions is-split">
+                <button type="button" class="simpul-popup-btn simpul-popup-btn-cancel" id="cancelLogoutBtn">
                     Batal
                 </button>
-                <form action="{{ route('logout') }}" method="POST" id="confirmLogoutForm" style="margin: 0; flex: 1;">
+                <form action="{{ route('logout') }}" method="POST" id="confirmLogoutForm">
                     @csrf
-                    <button type="submit" class="logout-modal-btn btn-confirm">
+                    <button type="submit" class="simpul-popup-btn simpul-popup-btn-danger">
                         Ya, Keluar Akun
                     </button>
                 </form>
@@ -920,12 +806,15 @@
         function openLogoutModal() {
             if (!logoutModal) return;
             logoutModal.classList.add('is-active');
+            logoutModal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
+            if (cancelLogoutBtn) cancelLogoutBtn.focus();
         }
 
         function closeLogoutModal() {
             if (!logoutModal) return;
             logoutModal.classList.remove('is-active');
+            logoutModal.setAttribute('aria-hidden', 'true');
             if (!document.body.classList.contains('sidebar-open')) {
                 document.body.style.overflow = '';
             }
@@ -958,6 +847,7 @@
     });
 </script>
 
+@include('partials.simpul-feedback-modal')
 @stack('scripts')
 </body>
 </html>

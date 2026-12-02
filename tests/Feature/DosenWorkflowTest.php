@@ -117,6 +117,44 @@ class DosenWorkflowTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_supervisor_views_display_detailed_logbook_entries(): void
+    {
+        [$dosen, $supervisorId] = $this->createDosenUser();
+        [, , $internshipId] = $this->createStudentWithInternship($supervisorId);
+
+        $logId = DB::table('internship_logs')->insertGetId([
+            'internship_id' => $internshipId,
+            'date' => now()->format('Y-m-d'),
+            'start_time' => '09:00',
+            'end_time' => '15:30',
+            'activity' => 'Pembuatan integrasi API',
+            'description' => 'Menghubungkan dua modul menggunakan endpoint terverifikasi.',
+            'output' => '<script>alert(1)</script>',
+            'obstacle' => 'Server pengujian sempat tidak tersedia.',
+            'solution' => 'Pengujian dilanjutkan menggunakan server lokal.',
+            'documentation_url' => 'https://example.test/dokumentasi',
+            'status' => 'submitted',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($dosen)
+            ->get(route('dosen.logs.index'))
+            ->assertOk()
+            ->assertSee('09.00–15.30 WIB')
+            ->assertSee('Server pengujian sempat tidak tersedia.')
+            ->assertSee('Pengujian dilanjutkan menggunakan server lokal.')
+            ->assertSee('Buka tautan dokumentasi')
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertDontSee('<script>alert(1)</script>', false);
+
+        $this->get(route('dosen.students.show', $internshipId))
+            ->assertOk()
+            ->assertSee('09.00–15.30 WIB')
+            ->assertSee('https://example.test/dokumentasi', false)
+            ->assertSee($logId);
+    }
+
     public function test_dosen_can_manage_only_their_own_notifications(): void
     {
         [$dosen] = $this->createDosenUser();

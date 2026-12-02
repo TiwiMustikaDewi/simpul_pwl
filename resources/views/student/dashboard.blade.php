@@ -377,7 +377,16 @@
                                     </p>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                    <form action="{{ route('mahasiswa.applications.confirm-acceptance', $internship->id) }}" method="POST" style="margin: 0;" onsubmit="return confirm('Konfirmasi bahwa Anda resmi DITERIMA di instansi {{ $internship->company->name }}? Kuota penerimaan akan dikunci.');">
+                                    <form
+                                        action="{{ route('mahasiswa.applications.confirm-acceptance', $internship->id) }}"
+                                        method="POST"
+                                        style="margin: 0;"
+                                        data-simpul-confirm="Konfirmasi bahwa Anda resmi DITERIMA di instansi {{ $internship->company->name }}? Kuota penerimaan akan segera dikunci untuk Anda."
+                                        data-simpul-confirm-title="Konfirmasi Penerimaan KP"
+                                        data-simpul-confirm-label="Ya, Saya Diterima"
+                                        data-simpul-confirm-badge="Status KP"
+                                        data-simpul-confirm-tone="success"
+                                    >
                                         @csrf
                                         <button type="submit" class="btn-brand" style="background: #16a34a; border-color: #16a34a; padding: 8px 16px; font-size: 12px; border-radius: 20px; box-shadow: 0 2px 6px rgba(22, 163, 74, 0.3);">
                                             <iconify-icon icon="lucide:check-circle" width="14" height="14"></iconify-icon>
@@ -385,7 +394,16 @@
                                         </button>
                                     </form>
 
-                                    <form action="{{ route('mahasiswa.applications.cancel', $internship->id) }}" method="POST" style="margin: 0;" onsubmit="return confirm('Konfirmasi batalkan pengajuan atau tidak lolos? Anda dapat segera mendaftar ke instansi lain.');">
+                                    <form
+                                        action="{{ route('mahasiswa.applications.cancel', $internship->id) }}"
+                                        method="POST"
+                                        style="margin: 0;"
+                                        data-simpul-confirm="Konfirmasi batalkan pengajuan atau tidak lolos seleksi? Setelah dibatalkan, Anda dapat segera mendaftar ke instansi lain."
+                                        data-simpul-confirm-title="Batalkan Pengajuan KP"
+                                        data-simpul-confirm-label="Ya, Batalkan"
+                                        data-simpul-confirm-badge="Status KP"
+                                        data-simpul-confirm-tone="danger"
+                                    >
                                         @csrf
                                         <button type="submit" class="btn-outline-custom" style="padding: 8px 14px; font-size: 12px; border-radius: 20px; color: #b91c1c; border-color: #fecaca;">
                                             <iconify-icon icon="lucide:x-circle" width="14" height="14"></iconify-icon>

@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Internship;
 use App\Models\InternshipLog;
+use App\Models\Student;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use RuntimeException;
 
 class LogbookController extends Controller
 {
@@ -19,12 +23,8 @@ class LogbookController extends Controller
 
         $internship = null;
         if ($student) {
-            $internship = Internship::with(['company', 'supervisor.user', 'logs' => fn ($q) => $q->orderByDesc('date')])
-                ->where(function ($q) use ($student) {
-                    $q->where('student_id', $student->id)
-                        ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
-                })
-                ->whereIn('status', ['in_progress', 'completed'])
+            $internship = $this->logbookEligibleInternshipQuery($student)
+                ->with(['company', 'supervisor.user', 'logs' => fn ($q) => $q->orderByDesc('date')])
                 ->first();
         }
 
@@ -39,27 +39,70 @@ class LogbookController extends Controller
         $user = Auth::user();
         $student = $user->student;
 
-        $internship = Internship::where(function ($q) use ($student) {
-            $q->where('student_id', $student->id)
-                ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
-        })
-            ->whereIn('status', ['in_progress', 'completed'])
-            ->firstOrFail();
+        $internship = $this->logbookEligibleInternshipQuery($student)->firstOrFail();
 
         $validated = $request->validate([
             'date' => ['required', 'date'],
             'activity' => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'description' => ['required', 'string', 'max:5000'],
+            'output' => ['required', 'string', 'max:5000'],
+            'obstacle' => ['nullable', 'string', 'max:5000'],
+            'solution' => ['nullable', 'string', 'max:5000'],
+            'documentation_file' => [
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf',
+                'max:10240',
+                'required_without:documentation_url',
+            ],
+            'documentation_url' => [
+                'nullable',
+                'url:http,https',
+                'max:2048',
+            ],
+        ], [
+            'end_time.after' => 'Jam selesai harus setelah jam mulai.',
+            'output.required' => 'Output atau hasil yang dicapai wajib diisi.',
+            'documentation_file.required_without' => 'Unggah dokumentasi atau isi tautan dokumentasi.',
+            'documentation_file.mimes' => 'Dokumentasi harus berupa gambar JPG/PNG atau file PDF.',
+            'documentation_file.max' => 'Ukuran dokumentasi maksimal 10 MB.',
+            'documentation_url.url' => 'Tautan dokumentasi harus menggunakan alamat HTTP atau HTTPS yang valid.',
         ]);
 
-        InternshipLog::create([
-            'internship_id' => $internship->id,
-            'date' => $validated['date'],
-            'activity' => $validated['activity'],
-            'description' => $validated['description'],
-            'status' => 'submitted',
-            'supervisor_note' => null,
-        ]);
+        $documentationFile = $request->file('documentation_file');
+        $documentationPath = $documentationFile?->store('logbooks', 'public');
+
+        if ($documentationFile && $documentationPath === false) {
+            throw new RuntimeException('Failed to store the uploaded logbook documentation.');
+        }
+
+        DB::transaction(function () use ($validated, $internship, $documentationPath): void {
+            InternshipLog::create([
+                'internship_id' => $internship->id,
+                'date' => $validated['date'],
+                'start_time' => $validated['start_time'],
+                'end_time' => $validated['end_time'],
+                'activity' => $validated['activity'],
+                'description' => $validated['description'],
+                'output' => $validated['output'],
+                'obstacle' => $validated['obstacle'] ?? null,
+                'solution' => $validated['solution'] ?? null,
+                'documentation_path' => $documentationPath,
+                'documentation_url' => $validated['documentation_url'] ?? null,
+                'status' => 'submitted',
+                'supervisor_note' => null,
+            ]);
+
+            DB::table('internships')
+                ->where('id', $internship->id)
+                ->where('status', 'approved')
+                ->update([
+                    'status' => 'in_progress',
+                    'updated_at' => now(),
+                ]);
+        });
 
         return back()->with('success', 'Catatan logbook berhasil disimpan dan diteruskan ke Dosen Pembimbing.');
     }
@@ -90,5 +133,21 @@ class LogbookController extends Controller
         ]);
 
         return back()->with('success', 'Perbaikan catatan logbook berhasil disimpan.');
+    }
+
+    private function logbookEligibleInternshipQuery(Student $student): Builder
+    {
+        return Internship::query()
+            ->where(function ($query) use ($student): void {
+                $query->where('student_id', $student->id)
+                    ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
+            })
+            ->where(function ($query): void {
+                $query->whereIn('status', ['in_progress', 'completed'])
+                    ->orWhere(function ($query): void {
+                        $query->where('status', 'approved')
+                            ->whereDate('start_date', '<=', now('Asia/Jakarta')->toDateString());
+                    });
+            });
     }
 }
