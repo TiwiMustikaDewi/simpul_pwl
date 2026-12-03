@@ -16,7 +16,7 @@
                     Pusat Notifikasi & Pemberitahuan
                 </h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
-                    Pantau seluruh pengumuman dan riwayat perkembangan administrasi Kuliah Praktik kamu.
+                    Pantau pengumuman terbaru dan riwayat pembaruan administrasi KP Anda.
                 </p>
             </div>
         </div>

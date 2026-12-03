@@ -1,0 +1,10 @@
+/node_modules
+/vendor
+/tests
+.env
+.env.*
+.git
+/public/hot
+/public/fonts-manifest.dev.json
+/storage/*.key
+/storage/logs/*

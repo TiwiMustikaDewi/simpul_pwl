@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SIMPUL – Sistem Informasi Manajemen Praktik Universitas Lampung</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/simpul-logo.png') }}">
 
     <!-- Google Font: Poppins -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -121,13 +122,22 @@
             width: 38px;
             height: 38px;
             border-radius: 10px;
-            background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+            background: transparent;
             color: #ffffff !important;
             display: grid;
             place-items: center;
             font-size: 19px;
             font-weight: 700;
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+            filter: drop-shadow(0 3px 8px rgba(37, 99, 235, 0.25));
+            flex-shrink: 0;
+        }
+
+        .brand-logo-badge img,
+        .footer-brand-badge img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
         }
 
         .brand-text-block h1 {
@@ -1226,12 +1236,13 @@
             width: 36px;
             height: 36px;
             border-radius: 9px;
-            background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+            background: transparent;
             color: #ffffff !important;
             display: grid;
             place-items: center;
             font-weight: 700;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+            filter: drop-shadow(0 3px 8px rgba(37, 99, 235, 0.28));
+            flex-shrink: 0;
         }
 
         .footer-brand h4 {
@@ -1312,7 +1323,7 @@
     <header class="navbar" id="appNavbar">
         <div class="container nav-inner">
             <a href="/" class="brand-link">
-                <div class="brand-logo-badge">S</div>
+                <div class="brand-logo-badge"><img src="{{ asset('images/simpul-logo.png') }}" alt="Logo SIMPUL"></div>
                 <div class="brand-text-block">
                     <h1>SIMPUL</h1>
                     <p>Sistem Informasi Manajemen Praktik</p>
@@ -1771,7 +1782,7 @@
     <footer>
         <div class="container footer-inner-wrap">
             <div class="footer-brand">
-                <div class="footer-brand-badge">S</div>
+                <div class="footer-brand-badge"><img src="{{ asset('images/simpul-logo.png') }}" alt="Logo SIMPUL"></div>
                 <div>
                     <h4>SIMPUL &bull; Universitas Lampung</h4>
                     <p>Sistem Informasi Manajemen Praktik Terpadu</p>

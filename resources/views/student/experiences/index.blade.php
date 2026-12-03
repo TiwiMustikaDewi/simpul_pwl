@@ -13,7 +13,7 @@
                 Ulasan Pengalaman Alumni Kuliah Praktik
             </h2>
             <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
-                Eksplorasi pengalaman nyata, proses seleksi, dan keterampilan yang diasah oleh rekan mahasiswa dan alumni terdahulu di berbagai instansi mitra.
+                Jelajahi pengalaman, proses seleksi, dan wawasan kerja praktik dari para alumni di instansi mitra.
             </p>
         </div>
     </div>

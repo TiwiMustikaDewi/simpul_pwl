@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Mahasiswa | SIMPUL</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/simpul-logo.png') }}">
 
     <style>
         :root {
@@ -92,10 +93,18 @@
             place-items: center;
             border-radius: 14px;
             color: white;
-            background: linear-gradient(145deg, #48a4ff, #0865e8);
+            background: transparent;
             font-size: 24px;
             font-weight: 800;
-            box-shadow: 0 6px 16px #0878f925;
+            filter: drop-shadow(0 3px 8px rgba(8, 120, 249, 0.22));
+            flex-shrink: 0;
+        }
+
+        .brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
         }
 
         .brand-name {
@@ -1236,7 +1245,7 @@
     <!-- HEADER -->
     <header class="topbar">
         <a href="{{ route('dashboard') }}" class="brand">
-            <div class="brand-icon">S</div>
+            <div class="brand-icon"><img src="{{ asset('images/simpul-logo.png') }}" alt="Logo SIMPUL"></div>
             <div>
                 <div class="brand-name">SIMPUL</div>
                 <div class="brand-subtitle">

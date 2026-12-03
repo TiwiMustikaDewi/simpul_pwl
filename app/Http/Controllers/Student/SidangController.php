@@ -24,8 +24,14 @@ class SidangController extends Controller
 
         $internship = null;
         $sidang = null;
+        $displayTitle = null;
         if ($student) {
-            $internship = Internship::with(['company', 'supervisor.user', 'reports', 'sidang'])
+            $internship = Internship::with([
+                'company',
+                'supervisor.user',
+                'reports' => fn ($q) => $q->orderByDesc('created_at')->orderByDesc('id'),
+                'sidang',
+            ])
                 ->where(function ($q) use ($student): void {
                     $q->where('student_id', $student->id)
                         ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
@@ -34,6 +40,11 @@ class SidangController extends Controller
                 ->first();
 
             $sidang = $internship?->sidang;
+            if ($internship) {
+                $preferredReport = $internship->reports->firstWhere('status', 'approved')
+                    ?? $internship->reports->first();
+                $displayTitle = $preferredReport?->title ?: $internship->title;
+            }
         }
 
         $rooms = SidangSchedule::rooms();
@@ -47,6 +58,7 @@ class SidangController extends Controller
         return view('student.sidang.index', [
             'internship' => $internship,
             'sidang' => $sidang,
+            'displayTitle' => $displayTitle,
             'rooms' => $rooms,
             'upcomingBookings' => $upcomingBookings,
             'bookedSlots' => $bookedSlots,
@@ -70,6 +82,7 @@ class SidangController extends Controller
         }
 
         $validated = $request->validate([
+            'internship_title' => ['nullable', 'string', 'max:255'],
             'proposed_date' => ['required', 'date', 'after:now'],
             'proposed_room' => ['required', 'string', Rule::in(SidangSchedule::rooms())],
             'presentation_file' => ['nullable', 'file', 'mimes:pdf,ppt,pptx,zip', 'max:20480'],
@@ -78,6 +91,15 @@ class SidangController extends Controller
             'proposed_room.required' => 'Pilih salah satu ruang seminar yang tersedia.',
             'proposed_room.in' => 'Ruang seminar yang dipilih tidak valid.',
         ]);
+
+        $finalTitle = trim((string) ($validated['internship_title'] ?? ''));
+        if ($finalTitle !== '') {
+            if ($internship->group_id !== null) {
+                Internship::where('group_id', $internship->group_id)->update(['title' => $finalTitle]);
+            } else {
+                $internship->update(['title' => $finalTitle]);
+            }
+        }
 
         if (SidangSchedule::hasConflict($validated['proposed_date'], $validated['proposed_room'], $internship->sidang?->id)) {
             return back()

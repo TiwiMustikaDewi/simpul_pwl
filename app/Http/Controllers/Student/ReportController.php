@@ -8,6 +8,7 @@ use App\Models\InternshipReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ReportController extends Controller
@@ -51,16 +52,29 @@ class ReportController extends Controller
             'report_file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ]);
 
+        $reportTitle = trim($validated['title']);
         $path = $request->file('report_file')->store('reports', 'public');
 
-        InternshipReport::create([
-            'internship_id' => $internship->id,
-            'title' => $validated['title'],
-            'file_path' => $path,
-            'status' => 'submitted',
-            'feedback' => null,
-        ]);
+        DB::transaction(function () use ($internship, $reportTitle, $path): void {
+            InternshipReport::create([
+                'internship_id' => $internship->id,
+                'title' => $reportTitle,
+                'file_path' => $path,
+                'status' => 'submitted',
+                'feedback' => null,
+            ]);
 
-        return back()->with('success', 'Naskah laporan akhir berhasil diunggah dan siap ditinjau oleh Dosen Pembimbing.');
+            if ($internship->group_id !== null) {
+                Internship::where('group_id', $internship->group_id)->update([
+                    'title' => $reportTitle,
+                ]);
+            } else {
+                $internship->update([
+                    'title' => $reportTitle,
+                ]);
+            }
+        });
+
+        return back()->with('success', 'Naskah laporan akhir berhasil diunggah dan judul KP telah disinkronkan.');
     }
 }

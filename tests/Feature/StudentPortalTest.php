@@ -837,4 +837,48 @@ class StudentPortalTest extends TestCase
             ->assertOk()
             ->assertSee('Berikan Testimoni Ulasan Alumni');
     }
+
+    public function test_uploading_report_syncs_internship_title_and_prefills_sidang_form(): void
+    {
+        Storage::fake('public');
+        $this->travelTo('2026-11-05 09:00:00');
+
+        $user = $this->createStudentUser('2417057010');
+        $internshipId = $this->createActiveInternshipFor($user, 'in_progress', Carbon::today()->subMonths(2));
+        DB::table('internships')->where('id', $internshipId)->update([
+            'title' => 'Kuliah Praktik di PT Logbook Test',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.reports.index'))
+            ->assertOk()
+            ->assertSee('Judul Laporan Akhir KP')
+            ->assertDontSee('Draf Laporan Akhir KP - Revisi Bab 1 s/d 4');
+
+        $this->post(route('mahasiswa.reports.store'), [
+            'title' => 'Sistem Monitoring Antrean Layanan Publik Berbasis Web',
+            'report_file' => UploadedFile::fake()->create('laporan-akhir.pdf', 200, 'application/pdf'),
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'title' => 'Sistem Monitoring Antrean Layanan Publik Berbasis Web',
+        ]);
+
+        $this->get(route('mahasiswa.sidang.index'))
+            ->assertOk()
+            ->assertSee('Sistem Monitoring Antrean Layanan Publik Berbasis Web')
+            ->assertSee('name="internship_title"', false);
+
+        $this->post(route('mahasiswa.sidang.store'), [
+            'internship_title' => 'Sistem Monitoring Antrean Layanan Publik Berbasis Web (Edisi Final)',
+            'proposed_date' => '2026-11-12T10:00',
+            'proposed_room' => 'Ruang Seminar C',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'title' => 'Sistem Monitoring Antrean Layanan Publik Berbasis Web (Edisi Final)',
+        ]);
+    }
 }

@@ -27,7 +27,7 @@
     <div>
         <h2 style="font-size: clamp(19px, 4.5vw, 22px); font-weight: 700; color: var(--text); margin: 0; line-height: 1.3;">Laporan Akhir Kuliah Praktik</h2>
         <p style="font-size: 13px; color: var(--muted); margin-top: 4px; margin-bottom: 0;">
-            Unggah berkas draf naskah laporan akhir KP dalam format PDF/Word untuk ditinjau dan disetujui oleh Dosen Pembimbing sebelum pengajuan sidang.
+            Unggah naskah laporan akhir KP dalam format PDF atau Word untuk ditinjau dosen pembimbing.
         </p>
     </div>
 </div>
@@ -66,19 +66,27 @@
             <form action="{{ route('mahasiswa.reports.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
 
+                @php
+                    $defaultReportTitle = $reports->first()?->title
+                        ?? (str_starts_with((string) $internship->title, 'Kuliah Praktik di ') ? '' : $internship->title);
+                @endphp
+
                 <div style="margin-bottom: 14px;">
                     <label for="title" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Judul Laporan / Keterangan Revisi <span style="color: #ef4444; font-weight: 700;">*</span>
+                        Judul Laporan Akhir KP <span style="color: #ef4444; font-weight: 700;">*</span>
                     </label>
                     <input
                         type="text"
                         name="title"
                         id="title"
-                        value="{{ old('title') }}"
+                        value="{{ old('title', $defaultReportTitle) }}"
                         required
-                        placeholder="Contoh: Draf Laporan Akhir KP - Revisi Bab 1 s/d 4"
+                        placeholder="Contoh: Pengembangan Sistem Informasi Pelayanan Publik Berbasis Web"
                         style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
                     >
+                    <small style="display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted);">
+                        Judul ini otomatis digunakan sebagai judul KP yang diujikan saat pendaftaran sidang.
+                    </small>
                 </div>
 
                 <div style="margin-bottom: 16px;">

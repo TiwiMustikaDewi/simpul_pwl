@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard Admin') | SIMPUL</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/simpul-logo.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,7 +64,7 @@
                 <iconify-icon icon="lucide:menu" width="22" height="22" aria-hidden="true"></iconify-icon>
             </button>
             <a href="{{ route('admin.dashboard') }}" class="brand">
-                <div class="brand-icon">S</div>
+                <div class="brand-icon"><img src="{{ asset('images/simpul-logo.png') }}" alt="Logo SIMPUL"></div>
                 <div>
                     <div class="brand-name">SIMPUL</div>
                     <div class="brand-subtitle">Portal Admin · Universitas Lampung</div>
@@ -103,7 +104,7 @@
         <aside class="sidebar" id="adminSidebar" aria-label="Navigasi admin">
             <div class="sidebar-mobile-header">
                 <div class="sidebar-mobile-brand">
-                    <div class="brand-icon">S</div>
+                    <div class="brand-icon"><img src="{{ asset('images/simpul-logo.png') }}" alt="Logo SIMPUL"></div>
                     <div>
                         <div class="brand-name">SIMPUL</div>
                         <div class="brand-subtitle">Portal Admin</div>

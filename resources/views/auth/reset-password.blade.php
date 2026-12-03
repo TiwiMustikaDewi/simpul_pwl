@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reset Kata Sandi | SIMPUL</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/simpul-logo.png') }}">
 
     <style>
         :root {
@@ -62,12 +63,20 @@
             height: 43px;
             display: grid;
             place-items: center;
-            background: var(--blue);
+            background: transparent;
             color: white;
             border-radius: 12px;
             font-size: 23px;
             font-weight: 800;
-            box-shadow: 0 5px 14px #1976e825;
+            filter: drop-shadow(0 3px 8px rgba(25, 118, 232, 0.22));
+            flex-shrink: 0;
+        }
+
+        .brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
         }
 
         .brand-name {
@@ -235,7 +244,7 @@
 
     <header class="navbar">
         <a href="{{ url('/') }}" class="brand">
-            <div class="brand-icon">S</div>
+            <div class="brand-icon"><img src="{{ asset('images/simpul-logo.png') }}" alt="Logo SIMPUL"></div>
 
             <div>
                 <div class="brand-name">SIMPUL</div>

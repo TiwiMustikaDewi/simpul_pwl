@@ -242,7 +242,7 @@
                 Form Pengajuan Kesiapan Kuliah Praktik & Surat Pengantar
             </h2>
             <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
-                Tuliskan instansi tujuan, tentukan rencana periode pelaksanaan, dan ajukan permohonan surat pengantar resmi ke jurusan.
+                Lengkapi data instansi tujuan, periode KP, dan anggota tim untuk mengajukan surat pengantar jurusan.
             </p>
         </div>
     </div>

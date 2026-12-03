@@ -55,6 +55,9 @@
         <h1 style="font-size: clamp(20px, 4.5vw, 24px); font-weight: 800; color: #0f172a; letter-spacing: -0.5px; line-height: 1.3; margin: 0 0 6px 0;">
             Pendaftaran &amp; Status Sidang Kuliah Praktik
         </h1>
+        <p style="font-size: 13px; color: #64748b; margin: 0; line-height: 1.5;">
+            Ajukan jadwal sidang KP serta pantau status pelaksanaan dan nilai akhir Anda.
+        </p>
     </div>
 </div>
 
@@ -109,7 +112,7 @@
                             Judul Kuliah Praktik Yang Diujikan
                         </div>
                         <div style="font-size: 16px; font-weight: 600; color: #1e3a8a; line-height: 1.45; margin-bottom: 12px;">
-                            {{ $internship->title }}
+                            {{ $displayTitle ?: $internship->title }}
                         </div>
 
                         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: #475569;">
@@ -171,6 +174,27 @@
                     <form action="{{ route('mahasiswa.sidang.store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
 
+                        <!-- JUDUL FINAL SIDANG KP -->
+                        <div style="margin-bottom: 20px;">
+                            <label for="internship_title" style="display: block; margin-bottom: 8px;">
+                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                                    <iconify-icon icon="lucide:file-text" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
+                                    <span>Judul Kuliah Praktik yang Diujikan</span>
+                                </div>
+                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
+                                    Terisi otomatis dari judul laporan akhir yang diunggah. Anda dapat menyesuaikannya jika ada perbaikan redaksi final.
+                                </div>
+                            </label>
+                            <input
+                                type="text"
+                                name="internship_title"
+                                id="internship_title"
+                                value="{{ old('internship_title', $displayTitle ?: $internship->title) }}"
+                                maxlength="255"
+                                style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px;"
+                            >
+                        </div>
+
                         <!-- USULAN TANGGAL & WAKTU PELAKSANAAN -->
                         <div style="margin-bottom: 20px;">
                             <label for="proposed_date" style="display: block; margin-bottom: 6px;">
@@ -198,9 +222,6 @@
                                 <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
                                     <iconify-icon icon="lucide:door-open" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
                                     <span>Pilih Ruang Seminar <span style="color: #ef4444; font-weight: 700;">*</span></span>
-                                </div>
-                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
-                                    Status ketersediaan ruang seminar akan otomatis dicek terhadap jadwal yang sudah dibooking.
                                 </div>
                             </div>
 
@@ -282,7 +303,6 @@
                                 name="student_notes"
                                 id="student_notes"
                                 rows="3"
-                                placeholder="Contoh: Sudah konfirmasi kesiapan dosen pembimbing; siap sidang offline di kampus atau hybrid..."
                                 style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; line-height: 1.5; resize: vertical;"
                             >{{ old('student_notes') }}</textarea>
                         </div>

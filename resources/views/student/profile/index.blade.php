@@ -101,7 +101,7 @@
             Profil Mahasiswa
         </h2>
         <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
-            Perbarui foto profil, nama tampilan, dan nomor kontak yang digunakan untuk koordinasi KP.
+            Kelola foto profil, nama tampilan, dan nomor kontak aktif untuk koordinasi KP.
         </p>
     </div>
 </div>

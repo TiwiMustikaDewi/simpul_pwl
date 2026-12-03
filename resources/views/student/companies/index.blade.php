@@ -13,7 +13,7 @@
                 Eksplorasi Perusahaan & Ketersediaan Kuota
             </h2>
             <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
-                Cari instansi referensi tempat Kuliah Praktik, pantau status pendaftar dan penerimaan secara <em>real-time</em>, serta pelajari rekam jejak pengalaman alumni.
+                Temukan instansi mitra KP, cek kuota tersedia secara langsung, dan baca ulasan alumni.
             </p>
         </div>
     </div>

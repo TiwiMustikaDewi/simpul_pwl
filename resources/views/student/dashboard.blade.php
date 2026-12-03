@@ -156,7 +156,7 @@
         </span>
     </div>
     <p style="font-size: 13.5px; color: #64748b; margin: 0; line-height: 1.6;">
-        Pantau alur Kuliah Praktik kamu secara terstruktur mulai dari pencarian instansi, bimbingan logbook, hingga pendaftaran sidang.
+        Pantau progres KP Anda mulai dari pengajuan, pengisian logbook, hingga pelaksanaan sidang.
     </p>
 </div>
 
@@ -510,10 +510,6 @@
             @else
                 <!-- TAMPILAN USER BARU (BELUM PERNAH DAFTAR SAMA SEKALI) -->
                 <div class="onboarding-box">
-                    <div style="width: 58px; height: 58px; margin: 0 auto 16px; background: #eff6ff; border-radius: 50%; display: grid; place-items: center; border: 1px solid #bfdbfe;">
-                        <iconify-icon icon="lucide:sparkles" width="28" height="28" style="color: var(--brand-primary);"></iconify-icon>
-                    </div>
-
                     <h3 style="font-size: 19px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">
                         Selamat Datang di SIMPUL, {{ $user->name }}!
                     </h3>

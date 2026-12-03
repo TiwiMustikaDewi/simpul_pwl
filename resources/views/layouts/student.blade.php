@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Portal Mahasiswa') | SIMPUL UNILA</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/simpul-logo.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,13 +71,21 @@
             width: 42px;
             height: 42px;
             border-radius: 12px;
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            background: transparent;
             color: #ffffff;
             display: grid;
             place-items: center;
             font-weight: 800;
             font-size: 20px;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            filter: drop-shadow(0 3px 8px rgba(37, 99, 235, 0.22));
+            flex-shrink: 0;
+        }
+
+        .brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
         }
 
         .brand-name {
@@ -612,7 +621,7 @@
             </button>
 
             <a href="{{ route('mahasiswa.dashboard') }}" class="brand">
-                <div class="brand-icon">S</div>
+                <div class="brand-icon"><img src="{{ asset('images/simpul-logo.png') }}" alt="Logo SIMPUL"></div>
                 <div>
                     <div class="brand-name">SIMPUL</div>
                     <div class="brand-subtitle">Portal Mahasiswa • Universitas Lampung</div>
@@ -660,7 +669,7 @@
             <!-- MOBILE SIDEBAR HEADER -->
             <div class="mobile-sidebar-header">
                 <div class="brand" style="gap: 10px;">
-                    <div class="brand-icon" style="width: 36px; height: 36px; font-size: 17px; border-radius: 10px;">S</div>
+                    <div class="brand-icon" style="width: 36px; height: 36px; border-radius: 10px;"><img src="{{ asset('images/simpul-logo.png') }}" alt="Logo SIMPUL"></div>
                     <div>
                         <div class="brand-name" style="font-size: 16px;">SIMPUL</div>
                         <div class="brand-subtitle" style="font-size: 10px;">Portal Mahasiswa</div>

@@ -28,7 +28,7 @@
     <div>
         <h2 style="font-size: clamp(19px, 4.5vw, 22px); font-weight: 700; color: var(--text); margin: 0; line-height: 1.3;">Logbook Kegiatan Harian Kuliah Praktik</h2>
         <p style="font-size: 13px; color: var(--muted); margin-top: 4px; margin-bottom: 0;">
-            Catat seluruh aktivitas pekerjaan harian selama pelaksanaan KP untuk ditinjau dan divalidasi oleh Dosen Pembimbing.
+            Catat aktivitas kerja harian selama KP agar dapat dipantau dan divalidasi oleh dosen pembimbing.
         </p>
     </div>
 </div>
