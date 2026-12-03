@@ -729,9 +729,19 @@
             @endif
 
             @if (session('info'))
+                @php
+                    $studentInfoMessage = (string) session('info');
+                    if (preg_match('/^Kamu sudah memiliki pengajuan KP aktif berstatus: (PENDING|APPROVED|IN_PROGRESS)\.$/', $studentInfoMessage, $statusMatch)) {
+                        $studentInfoMessage = match ($statusMatch[1]) {
+                            'PENDING' => 'Pengajuan Kuliah Praktik kamu sedang menunggu verifikasi dari Admin Jurusan.',
+                            'APPROVED' => 'Pengajuan Kuliah Praktik kamu telah disetujui.',
+                            'IN_PROGRESS' => 'Kuliah Praktik kamu sedang berjalan.',
+                        };
+                    }
+                @endphp
                 <div class="alert-box info">
                     <span>ℹ</span>
-                    <div>{{ session('info') }}</div>
+                    <div>{{ $studentInfoMessage }}</div>
                 </div>
             @endif
 

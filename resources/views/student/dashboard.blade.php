@@ -150,10 +150,6 @@
         <h1 class="dashboard-header-title">
             Selamat Datang, {{ $user->name }}!
         </h1>
-        <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; border-radius: 20px; font-size: 11.5px; font-weight: 600;">
-            <iconify-icon icon="lucide:sparkles" width="14" height="14"></iconify-icon>
-            Portal Aktif
-        </span>
         <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 20px; font-size: 11.5px; font-weight: 600;">
             <iconify-icon icon="lucide:calendar-range" width="14" height="14"></iconify-icon>
             {{ $currentPeriod['label'] ?? \App\Support\KpPeriod::current()['label'] }}

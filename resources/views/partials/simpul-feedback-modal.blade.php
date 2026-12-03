@@ -44,11 +44,20 @@
             'buttonText' => 'Selesai',
         ];
     } elseif (session('info')) {
+        $infoMessage = (string) session('info');
+        if (preg_match('/^Kamu sudah memiliki pengajuan KP aktif berstatus: (PENDING|APPROVED|IN_PROGRESS)\.$/', $infoMessage, $statusMatch)) {
+            $infoMessage = match ($statusMatch[1]) {
+                'PENDING' => 'Pengajuan Kuliah Praktik kamu sedang menunggu verifikasi dari Admin Jurusan.',
+                'APPROVED' => 'Pengajuan Kuliah Praktik kamu telah disetujui.',
+                'IN_PROGRESS' => 'Kuliah Praktik kamu sedang berjalan.',
+            };
+        }
+
         $simpulPopup = [
             'tone' => 'info',
             'subtitle' => 'Informasi sistem',
             'title' => 'Informasi Pembaruan',
-            'message' => session('info'),
+            'message' => $infoMessage,
             'items' => [],
             'buttonText' => 'Mengerti',
         ];

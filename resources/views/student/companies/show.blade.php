@@ -162,14 +162,7 @@
                 <iconify-icon icon="lucide:star" width="18" height="18" style="color: #eab308;"></iconify-icon>
                 <span>Rekam Jejak Pengalaman Mahasiswa Sebelumnya</span>
             </h3>
-            <p style="font-size: 12px; color: var(--muted); margin-top: 2px;">
-                Ulasan resmi dari alumni yang telah menyelesaikan KP di {{ $company->name }} dan tervalidasi oleh Admin Jurusan.
-            </p>
         </div>
-
-        <span style="font-size: 12px; font-weight: 600; color: var(--brand-primary);">
-            {{ $experiences->count() }} Ulasan Tervalidasi
-        </span>
     </div>
 
     @forelse ($experiences as $exp)

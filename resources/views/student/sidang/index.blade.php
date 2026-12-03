@@ -47,7 +47,7 @@
 @endpush
 
 @section('content')
-<div class="student-page-header-inline" style="margin-bottom: 28px;">
+<div class="student-page-header-inline" style="margin-bottom: 20px;">
     <a href="{{ route('mahasiswa.dashboard') }}" class="student-back-button" aria-label="Kembali ke Dashboard">
         <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
     </a>
@@ -55,9 +55,6 @@
         <h1 style="font-size: clamp(20px, 4.5vw, 24px); font-weight: 800; color: #0f172a; letter-spacing: -0.5px; line-height: 1.3; margin: 0 0 6px 0;">
             Pendaftaran &amp; Status Sidang Kuliah Praktik
         </h1>
-        <p style="font-size: 13.5px; color: #64748b; margin: 0; line-height: 1.6;">
-            Ajukan permohonan pelaksanaan sidang kelulusan KP dan pantau penetapan jadwal, ruangan, serta perolehan nilai akhir.
-        </p>
     </div>
 </div>
 
@@ -139,10 +136,7 @@
                             <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
                                     <iconify-icon icon="lucide:check-circle" width="18" height="18" style="color: #16a34a;"></iconify-icon>
-                                    <div>
-                                        <div style="font-size: 13px; font-weight: 600; color: #166534;">Logbook Aktivitas Kerja Harian</div>
-                                        <div style="font-size: 11.5px; color: #15803d; font-weight: 400;">Tercatat {{ $internship->logs->count() }} kegiatan di sistem SIMPUL</div>
-                                    </div>
+                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Logbook Aktivitas Kerja Harian ({{ $internship->logs->count() }} kegiatan)</div>
                                 </div>
                                 <span style="font-size: 11px; font-weight: 500; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 6px;">
                                     Memenuhi Syarat
@@ -153,10 +147,7 @@
                             <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
                                     <iconify-icon icon="lucide:check-circle" width="18" height="18" style="color: #16a34a;"></iconify-icon>
-                                    <div>
-                                        <div style="font-size: 13px; font-weight: 600; color: #166534;">Naskah Laporan Akhir KP</div>
-                                        <div style="font-size: 11.5px; color: #15803d; font-weight: 400;">Berkas telah diunggah dan siap diverifikasi penguji</div>
-                                    </div>
+                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Naskah Laporan Akhir KP</div>
                                 </div>
                                 <span style="font-size: 11px; font-weight: 500; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 6px;">
                                     Tersedia
@@ -167,10 +158,7 @@
                             <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
                                     <iconify-icon icon="lucide:check-circle" width="18" height="18" style="color: #16a34a;"></iconify-icon>
-                                    <div>
-                                        <div style="font-size: 13px; font-weight: 600; color: #166534;">Validasi Pembimbing Jurusan</div>
-                                        <div style="font-size: 11.5px; color: #15803d; font-weight: 400;">Mendapat rekomendasi maju sidang dari dosen pembimbing</div>
-                                    </div>
+                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Validasi Pembimbing Jurusan</div>
                                 </div>
                                 <span style="font-size: 11px; font-weight: 500; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 6px;">
                                     Tervalidasi
@@ -189,9 +177,6 @@
                                 <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
                                     <iconify-icon icon="lucide:calendar" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
                                     <span>Usulan Rencana Tanggal &amp; Waktu Sidang <span style="color: #ef4444; font-weight: 700;">*</span></span>
-                                </div>
-                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
-                                    Pilih tanggal dan jam yang belum dibooking oleh mahasiswa lain (slot durasi 1 jam per sesi).
                                 </div>
                             </label>
                             <input
@@ -261,9 +246,6 @@
                             @error('proposed_room')
                                 <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
                             @enderror
-                            <div style="font-size: 11px; color: #64748b; margin-top: 5px; line-height: 1.4;">
-                                Setelah diajukan, Admin Jurusan akan meng-ACC pengajuan Anda dan mengunci slot tanggal serta ruang seminar tersebut.
-                            </div>
                         </div>
 
                         <!-- UNGGAH SLIDE PRESENTASI -->
@@ -275,7 +257,7 @@
                                     <span style="font-size: 11px; color: #94a3b8; font-weight: 400;">(Opsional)</span>
                                 </div>
                                 <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
-                                    Format berkas: PDF, PPT, atau PPTX (maksimal 20MB)
+                                    PDF, PPT, PPTX, atau ZIP (maksimal 20MB)
                                 </div>
                             </label>
                             <input
@@ -285,9 +267,6 @@
                                 accept=".pdf,.ppt,.pptx,.zip"
                                 style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: #f8fafc;"
                             >
-                            <div style="font-size: 11px; color: #64748b; margin-top: 5px; line-height: 1.4;">
-                                Berkas materi presentasi untuk dipelajari oleh Dewan Penguji sebelum pelaksanaan sidang.
-                            </div>
                         </div>
 
                         <!-- CATATAN / KETERANGAN TAMBAHAN -->
@@ -297,9 +276,6 @@
                                     <iconify-icon icon="lucide:message-square" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
                                     <span>Catatan Tambahan untuk Admin Jurusan</span>
                                     <span style="font-size: 11px; color: #94a3b8; font-weight: 400;">(Opsional)</span>
-                                </div>
-                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
-                                    Sampaikan preferensi teknis sidang atau konfirmasi ketersediaan pembimbing
                                 </div>
                             </label>
                             <textarea
@@ -371,7 +347,7 @@
                         'text' => '#475569',
                         'border' => '#e2e8f0',
                         'icon' => 'lucide:info',
-                        'label' => strtoupper($sidang->status),
+                        'label' => 'Status belum tersedia',
                         'step' => 1
                     ];
                 @endphp
