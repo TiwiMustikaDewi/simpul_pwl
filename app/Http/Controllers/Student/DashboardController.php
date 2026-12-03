@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Internship;
 use App\Models\Notification;
+use App\Support\KpClassification;
+use App\Support\KpPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -37,22 +39,19 @@ class DashboardController extends Controller
                 ->first();
         }
 
-        // Determine actual step from database state
+        // Determine actual classification & step from database state
+        $classification = $internship ? KpClassification::forModel($internship) : null;
         $currentStep = 1;
-        if ($internship) {
-            if ($internship->status === 'pending') {
+        if ($internship && $classification) {
+            if ($classification['substage'] === 'pending_verification') {
                 $currentStep = 1;
-            } elseif ($internship->status === 'approved') {
+            } elseif ($classification['substage'] === 'approved_prep') {
                 $currentStep = 2;
-            } elseif ($internship->status === 'in_progress') {
-                if ($internship->sidang && in_array($internship->sidang->status, ['submitted', 'scheduled', 'completed'])) {
-                    $currentStep = 4;
-                } elseif ($internship->reports()->where('status', 'approved')->exists()) {
-                    $currentStep = 4;
-                } else {
-                    $currentStep = ($internship->logs()->count() > 0) ? 3 : 2;
-                }
-            } elseif ($internship->status === 'completed') {
+            } elseif ($classification['substage'] === 'field_work') {
+                $currentStep = 3;
+            } elseif ($classification['substage'] === 'post_kp') {
+                $currentStep = 4;
+            } elseif ($classification['substage'] === 'completed_all') {
                 $currentStep = 5;
             }
         }
@@ -74,9 +73,11 @@ class DashboardController extends Controller
             'user' => $user,
             'student' => $student,
             'internship' => $internship,
+            'classification' => $classification,
             'companies' => $companies,
             'notifications' => $notifications,
             'currentStep' => $currentStep,
+            'currentPeriod' => KpPeriod::current(),
         ]);
     }
 }

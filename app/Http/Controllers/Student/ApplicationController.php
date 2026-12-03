@@ -10,6 +10,7 @@ use App\Models\InternshipGroupMember;
 use App\Models\Notification;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\KpPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -72,6 +73,9 @@ class ApplicationController extends Controller
             'prefillCompany' => $prefillCompany,
             'selectedCompanyName' => $selectedCompanyName ?? $prefillCompany?->name,
             'availableStudents' => $availableStudents,
+            'currentPeriod' => KpPeriod::current(),
+            'academicYearOptions' => KpPeriod::academicYearOptions(),
+            'periodOptions' => KpPeriod::periodOptions(),
         ]);
     }
 
@@ -94,9 +98,10 @@ class ApplicationController extends Controller
             'company_contact' => ['nullable', 'string', 'max:255'],
             'type' => ['required', 'in:individual,group'],
             'title' => ['nullable', 'string', 'max:255'],
+            'academic_year' => ['nullable', 'regex:/^\d{4}\/\d{4}$/'],
+            'kp_period' => ['nullable', 'integer', 'in:1,2'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after:start_date'],
-            'group_name' => ['nullable', 'string', 'max:255'],
             'leader_name' => ['nullable', 'required_if:type,group', 'string', 'max:255'],
             'leader_npm' => ['nullable', 'required_if:type,group', 'string', 'max:50'],
             'leader_major' => ['nullable', 'required_if:type,group', 'string', 'max:100'],
@@ -123,7 +128,16 @@ class ApplicationController extends Controller
             ]);
         }
 
-        $quota = $company->quota_info;
+        $resolvedPeriod = KpPeriod::resolve(
+            $validated['start_date'],
+            $validated['academic_year'] ?? null,
+            isset($validated['kp_period']) ? (int) $validated['kp_period'] : null
+        );
+
+        $quota = $company->quotaInfoForPeriod(
+            $resolvedPeriod['academic_year'],
+            $resolvedPeriod['kp_period']
+        );
 
         // Validasi kuota jika instansi sudah terisi fix oleh mahasiswa yang diterima
         if ($validated['type'] === 'group') {
@@ -148,7 +162,7 @@ class ApplicationController extends Controller
             }
         }
 
-        DB::transaction(function () use ($student, $user, $validated, $company) {
+        $createdInternship = DB::transaction(function () use ($student, $user, $validated, $company, $resolvedPeriod): Internship {
             $groupId = null;
 
             if ($validated['type'] === 'group') {
@@ -197,10 +211,8 @@ class ApplicationController extends Controller
                 // Dapatkan data mahasiswa ketua kelompok
                 $leaderStudent = $findOrCreateStudent($leaderNpm, $leaderName, $leaderMajor);
 
-                $groupName = ! empty($validated['group_name']) ? trim($validated['group_name']) : ('Kelompok '.$leaderName);
-
                 $group = InternshipGroup::create([
-                    'name' => $groupName,
+                    'name' => null,
                     'leader_id' => $leaderStudent->id,
                 ]);
 
@@ -263,7 +275,7 @@ class ApplicationController extends Controller
                 $groupId = $group->id;
             }
 
-            Internship::create([
+            $internship = Internship::create([
                 'student_id' => $student->id,
                 'company_id' => $company->id,
                 'supervisor_id' => null,
@@ -272,15 +284,19 @@ class ApplicationController extends Controller
                 'title' => ! empty($validated['title']) ? $validated['title'] : ('Kuliah Praktik di '.$company->name),
                 'start_date' => $validated['start_date'],
                 'end_date' => $validated['end_date'],
+                'academic_year' => $resolvedPeriod['academic_year'],
+                'kp_period' => $resolvedPeriod['kp_period'],
                 'status' => 'pending',
                 'admin_note' => null,
             ]);
+
+            $applicationCode = $internship->applicationCode();
 
             // Buat notifikasi untuk mahasiswa
             Notification::create([
                 'user_id' => $student->user_id,
                 'title' => 'Pengajuan Kesiapan KP Berhasil Dikirim',
-                'message' => "Pengajuan KP Anda di {$company->name} berhasil dikirim ke jurusan. Silakan pantau pengumuman dari instansi dan perbarui status Anda jika telah diterima.",
+                'message' => "Pengajuan KP Anda ({$applicationCode}) di {$company->name} berhasil dikirim ke jurusan. Silakan pantau pengumuman dari instansi dan perbarui status Anda jika telah diterima.",
                 'is_read' => false,
             ]);
 
@@ -290,15 +306,19 @@ class ApplicationController extends Controller
                 Notification::create([
                     'user_id' => $adm->id,
                     'title' => 'Pengajuan Surat Pengantar KP Baru',
-                    'message' => "Mahasiswa {$student->user->name} mengajukan permohonan KP di {$company->name}.",
+                    'message' => "Mahasiswa {$student->user->name} mengajukan permohonan KP ({$applicationCode}) di {$company->name}.",
                     'is_read' => false,
                 ]);
             }
+
+            return $internship;
         });
+
+        $applicationCode = $createdInternship->applicationCode();
 
         return redirect()->route('mahasiswa.dashboard')->with(
             'success',
-            "Pengajuan kesiapan KP di {$company->name} berhasil dikirimkan! Informasi instansi otomatis tercatat di fitur Eksplorasi Perusahaan."
+            "Pengajuan kesiapan KP dengan ID {$applicationCode} di {$company->name} berhasil dikirimkan! Informasi instansi otomatis tercatat di fitur Eksplorasi Perusahaan."
         );
     }
 

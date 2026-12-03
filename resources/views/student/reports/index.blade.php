@@ -20,11 +20,16 @@
 @endpush
 
 @section('content')
-<div style="margin-bottom: 24px;">
-    <h2 style="font-size: clamp(19px, 4.5vw, 22px); font-weight: 700; color: var(--text);">Laporan Akhir Kuliah Praktik</h2>
-    <p style="font-size: 13px; color: var(--muted); margin-top: 4px;">
-        Unggah berkas draf naskah laporan akhir KP dalam format PDF/Word untuk ditinjau dan disetujui oleh Dosen Pembimbing sebelum pengajuan sidang.
-    </p>
+<div class="student-page-header-inline" style="margin-bottom: 24px;">
+    <a href="{{ route('mahasiswa.dashboard') }}" class="student-back-button" aria-label="Kembali ke Dashboard">
+        <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
+    </a>
+    <div>
+        <h2 style="font-size: clamp(19px, 4.5vw, 22px); font-weight: 700; color: var(--text); margin: 0; line-height: 1.3;">Laporan Akhir Kuliah Praktik</h2>
+        <p style="font-size: 13px; color: var(--muted); margin-top: 4px; margin-bottom: 0;">
+            Unggah berkas draf naskah laporan akhir KP dalam format PDF/Word untuk ditinjau dan disetujui oleh Dosen Pembimbing sebelum pengajuan sidang.
+        </p>
+    </div>
 </div>
 
 @if (! $internship)
@@ -32,12 +37,23 @@
         <div style="margin-bottom: 14px;">
             <iconify-icon icon="lucide:folder-closed" width="42" height="42" style="color: #94a3b8;"></iconify-icon>
         </div>
-        <h3 style="font-size: 16px; font-weight: 700;">Belum Ada Pelaksanaan KP Aktif</h3>
+        <h3 style="font-size: 16px; font-weight: 700;">Belum Memasuki Tahap Laporan Akhir</h3>
         <p style="font-size: 13px; color: var(--muted); margin-top: 4px;">
-            Unggah laporan akhir dapat dilakukan setelah pengajuan kesiapan KP kamu disetujui.
+            Anda masih berada pada tahap Mengajukan KP atau belum memulai pelaksanaan KP lapangan. Fokuskan terlebih dahulu pada pengurusan administrasi dan pengisian logbook harian setelah KP berjalan.
         </p>
     </div>
 @else
+    @php
+        $reportStage = \App\Support\KpClassification::forModel($internship);
+    @endphp
+    @if ($reportStage['substage'] === 'field_work')
+        <div class="alert-box warning" style="margin-bottom: 18px;">
+            <iconify-icon icon="lucide:clock" width="18" height="18" aria-hidden="true"></iconify-icon>
+            <div>
+                <strong>Tahap Aktif Saat Ini: Sedang Berjalan (Logbook Harian Kerja)</strong> — Masa KP lapangan Anda dijadwalkan hingga {{ $internship->end_date?->locale('id')->translatedFormat('d F Y') ?? '-' }}. Utamakan pengisian logbook harian terlebih dahulu sebelum menyelesaikan naskah laporan akhir.
+            </div>
+        </div>
+    @endif
     <div class="reports-layout">
 
         <!-- FORM UNGGAH LAPORAN -->
@@ -52,7 +68,7 @@
 
                 <div style="margin-bottom: 14px;">
                     <label for="title" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Judul Laporan / Keterangan Revisi <span style="color: red;">*</span>
+                        Judul Laporan / Keterangan Revisi <span style="color: #ef4444; font-weight: 700;">*</span>
                     </label>
                     <input
                         type="text"
@@ -67,7 +83,7 @@
 
                 <div style="margin-bottom: 16px;">
                     <label for="report_file" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Berkas Naskah (PDF, DOC, DOCX - Maks. 10MB) <span style="color: red;">*</span>
+                        Berkas Naskah (PDF, DOC, DOCX - Maks. 10MB) <span style="color: #ef4444; font-weight: 700;">*</span>
                     </label>
                     <input
                         type="file"

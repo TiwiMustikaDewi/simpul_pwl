@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\ApplicationCode;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -22,7 +24,7 @@ class AdminWorkflowTest extends TestCase
             'admin.pengguna.index' => 'Data Mahasiswa & Dosen',
             'admin.companies.index' => 'Tambah perusahaan',
             'admin.applications.index' => 'Verifikasi Pengajuan',
-            'admin.groups.index' => 'Bentuk kelompok KP',
+            'admin.groups.index' => 'Tetapkan dosen pembimbing',
             'admin.monitoring.index' => 'Monitoring KP',
             'admin.sidang.index' => 'Sidang KP',
             'admin.experiences.index' => 'Validasi Pengalaman',
@@ -108,6 +110,8 @@ class AdminWorkflowTest extends TestCase
             ->assertSee('href="'.route('admin.notifications.index').'"', false)
             ->assertSee('<iconify-icon icon="lucide:bell" width="20" height="20" aria-hidden="true"></iconify-icon>', false)
             ->assertSee('<div class="header-avatar">'.strtoupper(substr($admin->name, 0, 1)).'</div>', false)
+            ->assertSee('class="header-profile"', false)
+            ->assertDontSee('class="sidebar-profile"', false)
             ->assertSee($admin->name)
             ->assertSee('Admin Jurusan')
             ->assertDontSee('dashboardSearch')
@@ -271,19 +275,22 @@ class AdminWorkflowTest extends TestCase
             ->assertSee('Menunggu Verifikasi');
     }
 
-    public function test_admin_service_cards_render_in_a_horizontal_scroller_with_next_button(): void
+    public function test_admin_service_cards_section_is_removed_from_the_dashboard(): void
     {
+        $student = $this->createStudent('2417051090');
+        $companyId = $this->createCompany();
+        $this->createInternship($student, $companyId, 'in_progress');
+
         $this->actingAs($this->createUser('admin'))
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('<section class="service-section">', false)
-            ->assertSee('id="adminServiceTrack"', false)
-            ->assertSee('aria-label="Lihat layanan berikutnya"', false)
-            ->assertSee('aria-label="Lihat layanan sebelumnya"', false)
-            ->assertSee('class="service-scroll-button service-scroll-back-button"', false)
-            ->assertSee('aria-controls="adminServiceTrack"', false)
-            ->assertDontSee('<span class="service-arrow">', false)
-            ->assertSee('Kelola Layanan');
+            ->assertDontSee('<section class="service-section">', false)
+            ->assertDontSee('id="adminServiceTrack"', false)
+            ->assertDontSee('Kelola Layanan')
+            ->assertSee('Tren Aktivitas Logbook (6 Bulan)')
+            ->assertSee('Sebaran KP per Instansi')
+            ->assertSee('class="company-column-chart-svg"', false)
+            ->assertSee('Instansi Terisi');
     }
 
     public function test_admin_welcome_banner_does_not_render_the_review_button(): void
@@ -295,6 +302,8 @@ class AdminWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('<section class="welcome-banner">', false)
             ->assertSee('Selamat datang <span>'.$admin->name.'!</span>', false)
+            ->assertDontSee('ADMIN JURUSAN · UNIVERSITAS LAMPUNG')
+            ->assertDontSee('class="period-badge"', false)
             ->assertDontSee('Tinjau Pengajuan');
     }
 
@@ -304,7 +313,7 @@ class AdminWorkflowTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk();
 
-        $this->assertSame(3, substr_count($response->getContent(), 'icon="uix-sharp:company-group"'));
+        $this->assertSame(2, substr_count($response->getContent(), 'icon="uix-sharp:company-group"'));
     }
 
     public function test_admin_verification_sections_use_the_receipt_verification_icon(): void
@@ -315,28 +324,28 @@ class AdminWorkflowTest extends TestCase
             ->assertSee('Verifikasi Pengajuan')
             ->assertSee('Menunggu Verifikasi');
 
-        $this->assertSame(3, substr_count($response->getContent(), 'icon="carbon:receipt-verification"'));
+        $this->assertSame(2, substr_count($response->getContent(), 'icon="carbon:receipt-verification"'));
     }
 
-    public function test_admin_group_menu_and_service_use_the_users_three_icon(): void
+    public function test_admin_group_menu_uses_the_users_three_icon(): void
     {
         $response = $this->actingAs($this->createUser('admin'))
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Kelompok & Pembimbing');
 
-        $this->assertSame(2, substr_count($response->getContent(), 'icon="uix-sharp:users-three"'));
+        $this->assertSame(1, substr_count($response->getContent(), 'icon="uix-sharp:users-three"'));
     }
 
-    public function test_admin_sidang_menu_and_service_use_the_calendar_clock_icon(): void
+    public function test_admin_sidang_menu_uses_the_calendar_clock_icon(): void
     {
         $response = $this->actingAs($this->createUser('admin'))
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('<h3>Sidang KP</h3>', false)
+            ->assertSee('Sidang KP')
             ->assertDontSee('<h2>Sidang KP</h2>', false);
 
-        $this->assertSame(2, substr_count($response->getContent(), 'icon="lucide:calendar-clock"'));
+        $this->assertSame(1, substr_count($response->getContent(), 'icon="lucide:calendar-clock"'));
     }
 
     public function test_admin_monitoring_menu_uses_the_heart_rate_monitor_icon(): void
@@ -405,6 +414,7 @@ class AdminWorkflowTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('<div class="sidebar-footer">', false)
+            ->assertDontSee('id="profil"', false)
             ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('class="sidebar-logout-form"', false)
             ->assertSee('id="adminLogoutModal"', false)
@@ -537,11 +547,21 @@ class AdminWorkflowTest extends TestCase
         $memberId = $this->createStudent('2417051097');
         $leaderUserId = DB::table('students')->where('id', $leaderId)->value('user_id');
         $memberUserId = DB::table('students')->where('id', $memberId)->value('user_id');
-        DB::table('users')->where('id', $leaderUserId)->update(['name' => 'Ketua Kelompok Contoh']);
-        DB::table('users')->where('id', $memberUserId)->update(['name' => 'Anggota Kelompok Contoh']);
+        DB::table('users')->where('id', $leaderUserId)->update([
+            'name' => 'Ketua Kelompok Contoh',
+            'email' => 'ketua.contoh@simpul.test',
+        ]);
+        DB::table('users')->where('id', $memberUserId)->update([
+            'name' => 'Anggota Kelompok Contoh',
+            'email' => 'anggota.contoh@simpul.test',
+        ]);
+        DB::table('students')->where('id', $memberId)->update([
+            'faculty' => 'FMIPA',
+            'phone' => '081234560001',
+        ]);
 
         $groupId = DB::table('internship_groups')->insertGetId([
-            'name' => 'Kelompok Contoh',
+            'name' => 'Nama Grup Rahasia',
             'leader_id' => $leaderId,
             'created_at' => now(),
             'updated_at' => now(),
@@ -567,12 +587,30 @@ class AdminWorkflowTest extends TestCase
             'type' => 'group',
             'title' => 'Pengembangan Aplikasi Kelompok',
         ]);
+        $memberGroupInternshipId = $this->createInternship($memberId, $companyId);
+        DB::table('internships')->where('id', $memberGroupInternshipId)->update([
+            'group_id' => $groupId,
+            'type' => 'group',
+            'title' => 'Judul Duplikat Anggota Kelompok',
+        ]);
 
         $individualStudentId = $this->createStudent('2417051096');
+        $individualUserId = DB::table('students')->where('id', $individualStudentId)->value('user_id');
+        DB::table('users')->where('id', $individualUserId)->update([
+            'name' => 'Mahasiswa Individu Contoh',
+            'email' => 'individu.contoh@simpul.test',
+        ]);
+        DB::table('students')->where('id', $individualStudentId)->update([
+            'faculty' => 'FMIPA',
+            'phone' => '081234560002',
+        ]);
         $individualInternshipId = $this->createInternship($individualStudentId, $companyId);
         DB::table('internships')->where('id', $individualInternshipId)->update([
             'title' => 'Pengajuan Individu',
         ]);
+
+        $expectedGroupCode = ApplicationCode::format($groupInternshipId);
+        $expectedIndividualCode = ApplicationCode::format($individualInternshipId);
 
         $this->get(route('admin.companies.show', $companyId))
             ->assertOk()
@@ -580,14 +618,24 @@ class AdminWorkflowTest extends TestCase
             ->assertSee('Jl. Pendidikan')
             ->assertSee('Mitra untuk praktik pengembangan perangkat lunak.')
             ->assertSee('Bandar Lampung')
-            ->assertSee('Kelompok Contoh')
-            ->assertSee('Ketua Kelompok Contoh')
-            ->assertSee('2417051098')
+            ->assertSee('2 pengajuan KP')
+            ->assertSee('ID Pengajuan: '.$expectedGroupCode)
+            ->assertSee('ID Pengajuan: '.$expectedIndividualCode)
+            ->assertDontSee('Nama Grup Rahasia')
+            ->assertSee('Ketua: Ketua Kelompok Contoh (2417051098)')
+            ->assertSee('Identitas Anggota Kelompok')
             ->assertSee('Anggota Kelompok Contoh')
             ->assertSee('2417051097')
+            ->assertSee('anggota.contoh@simpul.test')
+            ->assertSee('081234560001')
             ->assertSee('Pengembangan Aplikasi Kelompok')
+            ->assertDontSee('Judul Duplikat Anggota Kelompok')
+            ->assertSee('Mahasiswa Individu Contoh')
+            ->assertSee('Identitas Mahasiswa')
+            ->assertSee('individu.contoh@simpul.test')
+            ->assertSee('081234560002')
+            ->assertSee('Pengajuan Individu')
             ->assertSee('Menunggu verifikasi')
-            ->assertDontSee('Pengajuan Individu')
             ->assertDontSee('Edit data perusahaan');
     }
 
@@ -729,7 +777,7 @@ class AdminWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_create_a_group_and_assign_a_supervisor(): void
+    public function test_admin_can_assign_a_supervisor_to_student_submitted_group(): void
     {
         $this->actingAs($this->createUser('admin'));
         $student = $this->createStudent('2417051003');
@@ -746,33 +794,43 @@ class AdminWorkflowTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->post(route('admin.groups.store'), [
-            'name' => 'Kelompok A',
+        $groupId = DB::table('internship_groups')->insertGetId([
+            'name' => null,
             'leader_id' => $student,
-            'member_ids' => [$student, $groupMember],
-        ])->assertRedirect(route('admin.groups.index'));
-
-        $groupId = DB::table('internship_groups')->where('name', 'Kelompok A')->value('id');
-        $this->assertNotNull($groupId);
-        $this->assertDatabaseHas('internship_group_members', [
-            'group_id' => $groupId,
-            'student_id' => $student,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
-        $this->assertDatabaseHas('internship_group_members', [
-            'group_id' => $groupId,
-            'student_id' => $groupMember,
+        DB::table('internship_group_members')->insert([
+            [
+                'group_id' => $groupId,
+                'student_id' => $student,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'group_id' => $groupId,
+                'student_id' => $groupMember,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
-        $this->assertDatabaseHas('internships', [
-            'id' => $internshipId,
-            'group_id' => $groupId,
-            'type' => 'group',
-        ]);
+        $expectedGroupCode = ApplicationCode::format($internshipId);
         DB::table('internships')
             ->whereIn('id', [$internshipId, $groupMemberInternshipId])
-            ->update(['supervisor_name' => 'Nama Pembimbing Sebelumnya']);
+            ->update([
+                'group_id' => $groupId,
+                'type' => 'group',
+                'application_code' => $expectedGroupCode,
+                'supervisor_name' => 'Nama Pembimbing Sebelumnya',
+            ]);
 
         $this->get(route('admin.groups.index'))
             ->assertOk()
+            ->assertDontSee('Bentuk kelompok KP')
+            ->assertDontSee('Buat kelompok')
+            ->assertDontSee('Nama kelompok')
+            ->assertSee('Tetapkan dosen pembimbing')
+            ->assertSee($expectedGroupCode)
             ->assertSee('name="supervisor_id"', false)
             ->assertSee('value="'.$supervisorId.'"', false);
 
@@ -798,18 +856,19 @@ class AdminWorkflowTest extends TestCase
         $notificationMessage = DB::table('notifications')
             ->where('user_id', $supervisor->id)
             ->value('message');
-        $this->assertStringContainsString('Kelompok A', $notificationMessage);
+        $this->assertStringContainsString($expectedGroupCode, $notificationMessage);
         $this->assertStringContainsString('Praktik Pengembangan Sistem', $notificationMessage);
 
         $this->get(route('admin.groups.index'))
             ->assertOk()
-            ->assertSee('Kelompok A')
+            ->assertSee('ID Pengajuan: '.$expectedGroupCode)
             ->assertSee($supervisor->name);
         $this->get(route('admin.applications.index'))
             ->assertOk()
             ->assertSee($supervisor->name);
         $this->get(route('admin.monitoring.index'))
             ->assertOk()
+            ->assertSee('viewBox="0 0 960 235"', false)
             ->assertSee('Praktik Pengembangan Sistem')
             ->assertSee($supervisor->name);
     }
@@ -1005,6 +1064,8 @@ class AdminWorkflowTest extends TestCase
         $internshipId = $this->createInternship($student, $companyId, 'approved');
         $sidangId = DB::table('sidang_kps')->insertGetId([
             'internship_id' => $internshipId,
+            'proposed_date' => '2026-11-07 10:30:00',
+            'proposed_room' => 'Ruang Seminar A',
             'status' => 'submitted',
             'created_at' => now(),
             'updated_at' => now(),
@@ -1012,19 +1073,42 @@ class AdminWorkflowTest extends TestCase
 
         $this->put(route('admin.sidang.schedule', $sidangId), [
             'sidang_date' => '2026-11-07T10:30',
-            'room' => 'Ruang Seminar 1',
+            'room' => 'Ruang Seminar A',
         ])->assertRedirect(route('admin.sidang.index'));
 
         $this->assertDatabaseHas('sidang_kps', [
             'id' => $sidangId,
             'sidang_date' => '2026-11-07 10:30:00',
-            'room' => 'Ruang Seminar 1',
+            'room' => 'Ruang Seminar A',
             'status' => 'scheduled',
+        ]);
+
+        // Mahasiswa lain tidak dapat membooking waktu & ruangan yang sama
+        $otherStudent = $this->createStudent('2417051009');
+        $otherInternshipId = $this->createInternship($otherStudent, $companyId, 'in_progress');
+        $otherSidangId = DB::table('sidang_kps')->insertGetId([
+            'internship_id' => $otherInternshipId,
+            'proposed_date' => '2026-11-07 10:45:00',
+            'proposed_room' => 'Ruang Seminar A',
+            'status' => 'submitted',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->put(route('admin.sidang.schedule', $otherSidangId), [
+            'sidang_date' => '2026-11-07T10:45',
+            'room' => 'Ruang Seminar A',
+        ])->assertSessionHasErrors('room');
+
+        $this->assertDatabaseHas('sidang_kps', [
+            'id' => $otherSidangId,
+            'status' => 'submitted',
         ]);
 
         $this->get(route('admin.sidang.index'))
             ->assertOk()
-            ->assertSee('Ruang Seminar 1');
+            ->assertSee('Ruang Seminar A')
+            ->assertSee('Ruang Seminar B');
     }
 
     public function test_admin_can_validate_a_student_experience(): void
@@ -1056,8 +1140,16 @@ class AdminWorkflowTest extends TestCase
 
         $this->get(route('admin.experiences.index'))
             ->assertOk()
+            ->assertDontSee('<select class="form-control" name="status">', false)
+            ->assertSee('Menunggu Validasi')
+            ->assertSee('Tervalidasi')
             ->assertSee('Web Developer')
-            ->assertSee('Disetujui · tayang');
+            ->assertSee('Disetujui · tayang')
+            ->assertDontSee('Pengalaman yang baik.');
+
+        $this->get(route('admin.experiences.show', $experienceId))
+            ->assertOk()
+            ->assertSee('Pengalaman yang baik.');
     }
 
     public function test_admin_can_filter_experiences_by_status_and_search_text(): void
@@ -1102,16 +1194,118 @@ class AdminWorkflowTest extends TestCase
                 'search' => 'SARA',
             ]))
             ->assertOk()
-            ->assertSee('Ulasan SARA perlu ditinjau.')
-            ->assertDontSee('Ulasan yang sudah tayang.');
+            ->assertSee('Mahasiswa Magang')
+            ->assertDontSee('Web Developer')
+            ->assertDontSee('Ulasan SARA perlu ditinjau.');
 
         $this->get(route('admin.experiences.index', [
             'status' => 'approved',
             'search' => 'tayang',
         ]))
             ->assertOk()
-            ->assertSee('Ulasan yang sudah tayang.')
-            ->assertDontSee('Ulasan SARA perlu ditinjau.');
+            ->assertSee('Web Developer')
+            ->assertDontSee('Mahasiswa Magang')
+            ->assertDontSee('Ulasan yang sudah tayang.');
+    }
+
+    public function test_admin_monitoring_displays_logbook_progress_chart_for_registered_students(): void
+    {
+        $admin = $this->createUser('admin');
+        $companyId = $this->createCompany();
+
+        $activeStudentUser = User::query()->create([
+            'name' => 'Mahasiswa Aktif Logbook',
+            'email' => 'aktif.logbook@simpul.test',
+            'password' => 'password',
+            'role' => 'student',
+            'is_active' => true,
+        ]);
+        $activeStudentId = DB::table('students')->insertGetId([
+            'user_id' => $activeStudentUser->id,
+            'npm' => '2417052001',
+            'major' => 'Ilmu Komputer',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $internshipId = $this->createInternship($activeStudentId, $companyId, 'in_progress');
+        DB::table('internship_logs')->insert([
+            'internship_id' => $internshipId,
+            'date' => now()->format('Y-m-d'),
+            'activity' => 'Audit database',
+            'description' => 'Memeriksa indeks.',
+            'status' => 'approved',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $newStudentUser = User::query()->create([
+            'name' => 'Mahasiswa Baru Terdaftar',
+            'email' => 'baru.daftar@simpul.test',
+            'password' => 'password',
+            'role' => 'student',
+            'is_active' => true,
+        ]);
+        DB::table('students')->insert([
+            'user_id' => $newStudentUser->id,
+            'npm' => '2417052002',
+            'major' => 'Ilmu Komputer',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.monitoring.index'))
+            ->assertOk()
+            ->assertSee('Grafik Aktivitas Logbook Mahasiswa (6 Bulan)')
+            ->assertSee('class="monthly-log-chart-svg"', false)
+            ->assertSee('Mahasiswa Aktif Terdaftar')
+            ->assertSee('2 orang')
+            ->assertSee('Mahasiswa Aktif Logbook')
+            ->assertSee('name="academic_year"', false)
+            ->assertSee('name="kp_period"', false);
+    }
+
+    public function test_admin_monitoring_filters_internships_by_academic_year_and_kp_period(): void
+    {
+        $admin = $this->createUser('admin');
+        $companyId = $this->createCompany();
+
+        $studentOneId = $this->createStudent('2417053001');
+        DB::table('internships')->insert([
+            'student_id' => $studentOneId,
+            'company_id' => $companyId,
+            'type' => 'individual',
+            'title' => 'KP Periode Des-Feb',
+            'start_date' => '2026-12-01',
+            'end_date' => '2027-02-28',
+            'academic_year' => '2026/2027',
+            'kp_period' => 1,
+            'status' => 'in_progress',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $studentTwoId = $this->createStudent('2417053002');
+        DB::table('internships')->insert([
+            'student_id' => $studentTwoId,
+            'company_id' => $companyId,
+            'type' => 'individual',
+            'title' => 'KP Periode Jun-Agu',
+            'start_date' => '2027-06-01',
+            'end_date' => '2027-08-31',
+            'academic_year' => '2026/2027',
+            'kp_period' => 2,
+            'status' => 'approved',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.monitoring.index', ['academic_year' => '2026/2027', 'kp_period' => 2]))
+            ->assertOk()
+            ->assertSee('KP Periode Jun-Agu')
+            ->assertDontSee('KP Periode Des-Feb')
+            ->assertSee('TA 2026/2027 · Periode 2 (Jun–Agu)');
     }
 
     private function createStudent(string $npm): int
@@ -1136,6 +1330,121 @@ class AdminWorkflowTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    public function test_admin_can_manage_profile_and_crop_delete_avatar(): void
+    {
+        Storage::fake('public');
+        $admin = $this->createUser('admin');
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile.index'))
+            ->assertOk()
+            ->assertSee('Profil Admin Jurusan')
+            ->assertSee('id="simpulAvatarPencilBtn"', false)
+            ->assertSee('id="simpulAvatarCropModal"', false)
+            ->assertSee('id="simpulZoomSlider"', false)
+            ->assertSee('id="simpulZoomOutBtn"', false)
+            ->assertSee('id="simpulZoomInBtn"', false)
+            ->assertSee('id="simpulAvatarConfirmModal"', false);
+
+        $this->put(route('admin.profile.update'), [
+            'name' => 'Admin Jurusan Baru',
+        ])->assertRedirect();
+
+        $this->assertSame('Admin Jurusan Baru', $admin->fresh()->name);
+
+        $file = UploadedFile::fake()->image('admin-avatar.jpg', 400, 400);
+
+        $this->post(route('admin.profile.avatar'), [
+            'avatar' => $file,
+        ])->assertRedirect();
+
+        $avatarPath = $admin->fresh()->avatar_path;
+        $this->assertNotNull($avatarPath);
+        Storage::disk('public')->assertExists($avatarPath);
+
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(Storage::disk('public')->url($avatarPath), false);
+
+        $this->get(route('admin.profile.index'))
+            ->assertOk()
+            ->assertSee('Ganti / Upload Foto Baru')
+            ->assertDontSee('Sesuaikan Crop Foto')
+            ->assertSee('Hapus Foto Profil');
+
+        $this->delete(route('admin.profile.avatar.destroy'))
+            ->assertRedirect();
+
+        $this->assertNull($admin->fresh()->avatar_path);
+        Storage::disk('public')->assertMissing($avatarPath);
+    }
+
+    public function test_admin_monitoring_filters_students_by_three_kp_classifications(): void
+    {
+        $admin = $this->createUser('admin');
+        $companyId = $this->createCompany();
+
+        $s1 = $this->createStudent('2417056001');
+        $s2 = $this->createStudent('2417056002');
+        $s3 = $this->createStudent('2417056003');
+
+        DB::table('internships')->insert([
+            [
+                'student_id' => $s1,
+                'company_id' => $companyId,
+                'type' => 'individual',
+                'title' => 'Monitoring Mengajukan',
+                'start_date' => now()->addDays(10)->format('Y-m-d'),
+                'end_date' => now()->addMonths(2)->format('Y-m-d'),
+                'status' => 'pending',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'student_id' => $s2,
+                'company_id' => $companyId,
+                'type' => 'individual',
+                'title' => 'Monitoring Berjalan',
+                'start_date' => now()->subDays(10)->format('Y-m-d'),
+                'end_date' => now()->addDays(40)->format('Y-m-d'),
+                'status' => 'in_progress',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'student_id' => $s3,
+                'company_id' => $companyId,
+                'type' => 'individual',
+                'title' => 'Monitoring Selesai',
+                'start_date' => now()->subMonths(3)->format('Y-m-d'),
+                'end_date' => now()->subDays(10)->format('Y-m-d'),
+                'status' => 'completed',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $this->actingAs($admin);
+
+        $this->get(route('admin.monitoring.index', ['classification' => 'applying']))
+            ->assertOk()
+            ->assertSee('Monitoring Mengajukan')
+            ->assertDontSee('Monitoring Berjalan')
+            ->assertDontSee('Monitoring Selesai');
+
+        $this->get(route('admin.monitoring.index', ['classification' => 'in_progress']))
+            ->assertOk()
+            ->assertSee('Monitoring Berjalan')
+            ->assertDontSee('Monitoring Mengajukan')
+            ->assertDontSee('Monitoring Selesai');
+
+        $this->get(route('admin.monitoring.index', ['classification' => 'completed']))
+            ->assertOk()
+            ->assertSee('Monitoring Selesai')
+            ->assertDontSee('Monitoring Mengajukan')
+            ->assertDontSee('Monitoring Berjalan');
     }
 
     private function createUser(string $role): User

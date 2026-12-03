@@ -14,8 +14,28 @@ class AuthRegistrationTest extends TestCase
         $this->get(route('register'))
             ->assertOk()
             ->assertSee("font-family: 'Poppins', -apple-system", false)
-            ->assertSee('<div class="brand-icon">S</div>', false)
+            ->assertSee('class="dual-pane-card"', false)
+            ->assertSee('class="showcase-back-btn"', false)
+            ->assertSee('<polyline points="15 18 9 12 15 6"></polyline>', false)
+            ->assertSee('Bagian 1 dari 3: Identitas Mahasiswa')
+            ->assertSee('name="faculty" value="Fakultas Matematika dan Ilmu Pengetahuan Alam"', false)
+            ->assertSee('class="required-star"', false)
+            ->assertSee('D3 - Manajemen Informatika')
+            ->assertSee('S1 - Ilmu Komputer')
+            ->assertDontSee('S2 -')
+            ->assertDontSee('S3 -')
+            ->assertDontSee('Pilih fakultas terlebih dahulu')
+            ->assertDontSee('←')
+            ->assertDontSee('→')
             ->assertDontSee('<<<<<<< HEAD');
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('class="required-star"', false);
+
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertSee('class="required-star"', false);
     }
 
     public function test_student_registration_creates_user_and_profile(): void

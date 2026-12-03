@@ -47,13 +47,18 @@
 @endpush
 
 @section('content')
-<div style="margin-bottom: 28px;">
-    <h1 style="font-size: clamp(20px, 4.5vw, 24px); font-weight: 800; color: #0f172a; letter-spacing: -0.5px; line-height: 1.3; margin: 0 0 6px 0;">
-        Pendaftaran &amp; Status Sidang Kuliah Praktik
-    </h1>
-    <p style="font-size: 13.5px; color: #64748b; margin: 0; line-height: 1.6;">
-        Ajukan permohonan pelaksanaan sidang kelulusan KP dan pantau penetapan jadwal, ruangan, serta perolehan nilai akhir.
-    </p>
+<div class="student-page-header-inline" style="margin-bottom: 28px;">
+    <a href="{{ route('mahasiswa.dashboard') }}" class="student-back-button" aria-label="Kembali ke Dashboard">
+        <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
+    </a>
+    <div>
+        <h1 style="font-size: clamp(20px, 4.5vw, 24px); font-weight: 800; color: #0f172a; letter-spacing: -0.5px; line-height: 1.3; margin: 0 0 6px 0;">
+            Pendaftaran &amp; Status Sidang Kuliah Praktik
+        </h1>
+        <p style="font-size: 13.5px; color: #64748b; margin: 0; line-height: 1.6;">
+            Ajukan permohonan pelaksanaan sidang kelulusan KP dan pantau penetapan jadwal, ruangan, serta perolehan nilai akhir.
+        </p>
+    </div>
 </div>
 
 @if (! $internship)
@@ -61,9 +66,9 @@
         <div style="width: 48px; height: 48px; margin: 0 auto 14px; background: #f1f5f9; border-radius: 50%; display: grid; place-items: center;">
             <iconify-icon icon="lucide:graduation-cap" width="26" height="26" style="color: #94a3b8;"></iconify-icon>
         </div>
-        <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Belum Ada Pelaksanaan KP Aktif</h3>
-        <p style="font-size: 13.5px; color: #64748b; max-width: 460px; margin: 0 auto 20px; line-height: 1.6;">
-            Pendaftaran sidang dibuka setelah pengajuan kesiapan KP kamu disetujui oleh Admin Jurusan dan Dosen Pembimbing telah ditetapkan.
+        <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Belum Memasuki Tahap Sidang KP</h3>
+        <p style="font-size: 13.5px; color: #64748b; max-width: 480px; margin: 0 auto 20px; line-height: 1.6;">
+            Pendaftaran sidang KP dibuka setelah tahap pengajuan KP selesai, masa pelaksanaan KP lapangan berjalan, dan draf laporan akhir disiapkan untuk disidangkan.
         </p>
         <a href="{{ route('mahasiswa.applications.create') }}" class="btn-brand">
             <iconify-icon icon="lucide:file-plus" width="16" height="16"></iconify-icon>
@@ -71,6 +76,17 @@
         </a>
     </div>
 @else
+    @php
+        $sidangStage = \App\Support\KpClassification::forModel($internship);
+    @endphp
+    @if ($sidangStage['substage'] === 'field_work')
+        <div class="alert-box warning" style="margin-bottom: 20px;">
+            <iconify-icon icon="lucide:clock" width="18" height="18" aria-hidden="true"></iconify-icon>
+            <div>
+                <strong>Tahap Aktif Saat Ini: Sedang Berjalan (Pelaksanaan KP &amp; Logbook)</strong> — Masa KP Anda berlangsung hingga {{ $internship->end_date?->locale('id')->translatedFormat('d F Y') ?? '-' }}. Selesaikan kegiatan lapangan dan laporan akhir sebelum menjadwalkan sidang KP.
+            </div>
+        </div>
+    @endif
     <!-- LAYOUT DUA KOLOM SEIMBANG (RESPONSIF MOBILE) -->
     <div class="sidang-main-layout">
 
@@ -175,7 +191,7 @@
                                     <span>Usulan Rencana Tanggal &amp; Waktu Sidang <span style="color: #ef4444; font-weight: 700;">*</span></span>
                                 </div>
                                 <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
-                                    Rekomendasi bersama Dosen Pembimbing sebelum diajukan ke sistem
+                                    Pilih tanggal dan jam yang belum dibooking oleh mahasiswa lain (slot durasi 1 jam per sesi).
                                 </div>
                             </label>
                             <input
@@ -189,8 +205,64 @@
                             @error('proposed_date')
                                 <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
                             @enderror
+                        </div>
+
+                        <!-- PILIH RUANG SEMINAR & STATUS KETERSEDIAAN -->
+                        <div style="margin-bottom: 20px;">
+                            <div style="margin-bottom: 8px;">
+                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                                    <iconify-icon icon="lucide:door-open" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
+                                    <span>Pilih Ruang Seminar <span style="color: #ef4444; font-weight: 700;">*</span></span>
+                                </div>
+                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
+                                    Status ketersediaan ruang seminar akan otomatis dicek terhadap jadwal yang sudah dibooking.
+                                </div>
+                            </div>
+
+                            <div class="sidang-grid-2col" id="studentRoomGrid" style="margin-bottom: 8px;">
+                                @foreach ($rooms as $roomName)
+                                    @php
+                                        $roomBookings = $upcomingBookings->where('room', $roomName);
+                                        $isChecked = old('proposed_room') === $roomName;
+                                    @endphp
+                                    <label
+                                        class="student-room-option"
+                                        data-room="{{ $roomName }}"
+                                        style="display: flex; flex-direction: column; gap: 6px; padding: 13px 14px; border: 1.5px solid {{ $isChecked ? 'var(--brand-primary)' : '#cbd5e1' }}; border-radius: 12px; background: {{ $isChecked ? '#eff6ff' : '#ffffff' }}; cursor: pointer; transition: all .18s ease;"
+                                    >
+                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                            <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #0f172a;">
+                                                <input
+                                                    type="radio"
+                                                    name="proposed_room"
+                                                    value="{{ $roomName }}"
+                                                    {{ $isChecked ? 'checked' : '' }}
+                                                    required
+                                                >
+                                                <span>{{ $roomName }}</span>
+                                            </span>
+                                            <span
+                                                class="room-status-badge"
+                                                style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: #ecfdf5; color: #047857;"
+                                            >
+                                                Tersedia
+                                            </span>
+                                        </div>
+                                        <div style="font-size: 11px; color: #64748b; line-height: 1.4;">
+                                            @if ($roomBookings->isEmpty())
+                                                Belum ada jadwal terbooking
+                                            @else
+                                                {{ $roomBookings->count() }} jadwal terbooking
+                                            @endif
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('proposed_room')
+                                <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
+                            @enderror
                             <div style="font-size: 11px; color: #64748b; margin-top: 5px; line-height: 1.4;">
-                                Jadwal resmi dan alokasi ruangan akan diverifikasi serta ditetapkan/disesuaikan oleh Admin Jurusan.
+                                Setelah diajukan, Admin Jurusan akan meng-ACC pengajuan Anda dan mengunci slot tanggal serta ruang seminar tersebut.
                             </div>
                         </div>
 
@@ -396,7 +468,16 @@
                                     Ruang / Lokasi Sidang
                                 </div>
                                 <div style="font-weight: 600; font-size: 13px; color: #0f172a; line-height: 1.4;">
-                                    {{ $sidang->room ?? 'Menunggu penetapan ruangan' }}
+                                    @if ($sidang->room)
+                                        {{ $sidang->room }}
+                                    @elseif ($sidang->proposed_room)
+                                        <span>Menunggu ACC Admin</span>
+                                        <div style="font-size: 11px; font-weight: 500; color: #b45309; margin-top: 3px;">
+                                            Usulan: {{ $sidang->proposed_room }}
+                                        </div>
+                                    @else
+                                        Menunggu penetapan ruangan
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -477,8 +558,47 @@
             @endif
         </div>
 
-        <!-- KOLOM KANAN (SIDEBAR PANDUAN & ALUR KELULUSAN) -->
+        <!-- KOLOM KANAN (SIDEBAR KETERSEDIAAN RUANG & ALUR KELULUSAN) -->
         <div>
+            <!-- PANEL KETERSEDIAAN RUANG SEMINAR -->
+            <div class="panel">
+                <div class="panel-title">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <iconify-icon icon="lucide:calendar-clock" width="18" height="18" style="color: var(--brand-primary);"></iconify-icon>
+                        <span>Jadwal &amp; Ruang Seminar</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    @foreach ($rooms as $roomName)
+                        @php
+                            $roomSlots = $upcomingBookings->where('room', $roomName);
+                        @endphp
+                        <div style="padding: 11px 13px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fbfdff;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: {{ $roomSlots->isEmpty() ? '0' : '6px' }};">
+                                <strong style="font-size: 12.5px; color: #0f172a;">{{ $roomName }}</strong>
+                                @if ($roomSlots->isEmpty())
+                                    <span style="font-size: 11px; font-weight: 600; color: #047857; background: #ecfdf5; padding: 2px 8px; border-radius: 20px;">
+                                        Kosong
+                                    </span>
+                                @else
+                                    <span style="font-size: 11px; font-weight: 600; color: #b45309; background: #fef3c7; padding: 2px 8px; border-radius: 20px;">
+                                        {{ $roomSlots->count() }} Terbooking
+                                    </span>
+                                @endif
+                            </div>
+                            @if ($roomSlots->isNotEmpty())
+                                <ul style="margin: 0; padding-left: 16px; font-size: 11.5px; color: #475569; line-height: 1.55;">
+                                    @foreach ($roomSlots->take(4) as $slot)
+                                        <li>{{ \Carbon\Carbon::parse($slot->sidang_date)->locale('id')->translatedFormat('d M Y, H:i') }} WIB</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
             <!-- PANEL ALUR SIDANG KP -->
             <div class="panel">
                 <div class="panel-title">
@@ -560,3 +680,72 @@
     </div>
 @endif
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const dateInput = document.getElementById('proposed_date');
+        const roomCards = Array.from(document.querySelectorAll('.student-room-option'));
+        const bookedSlots = @json($bookedSlots);
+
+        if (!roomCards.length) {
+            return;
+        }
+
+        function updateRoomAvailability() {
+            const selectedMs = dateInput && dateInput.value ? new Date(dateInput.value).getTime() : NaN;
+            const hasValidTime = !Number.isNaN(selectedMs);
+
+            roomCards.forEach(function (card) {
+                const roomName = card.dataset.room || '';
+                const radio = card.querySelector('input[type="radio"]');
+                const badge = card.querySelector('.room-status-badge');
+                if (!radio || !badge) {
+                    return;
+                }
+
+                const conflict = hasValidTime && bookedSlots.some(function (slot) {
+                    return slot.room.toLowerCase() === roomName.toLowerCase()
+                        && Math.abs(slot.timestamp - selectedMs) < 60 * 60 * 1000;
+                });
+
+                radio.disabled = conflict;
+                if (conflict) {
+                    if (radio.checked) {
+                        radio.checked = false;
+                    }
+                    card.style.opacity = '0.65';
+                    card.style.cursor = 'not-allowed';
+                    card.style.borderColor = '#fecaca';
+                    card.style.background = '#fef2f2';
+                    badge.textContent = 'Sudah Dibooking';
+                    badge.style.background = '#fee2e2';
+                    badge.style.color = '#b91c1c';
+                } else {
+                    card.style.opacity = '1';
+                    card.style.cursor = 'pointer';
+                    card.style.borderColor = radio.checked ? 'var(--brand-primary)' : '#cbd5e1';
+                    card.style.background = radio.checked ? '#eff6ff' : '#ffffff';
+                    badge.textContent = 'Tersedia';
+                    badge.style.background = '#ecfdf5';
+                    badge.style.color = '#047857';
+                }
+            });
+        }
+
+        if (dateInput) {
+            dateInput.addEventListener('change', updateRoomAvailability);
+            dateInput.addEventListener('input', updateRoomAvailability);
+        }
+
+        roomCards.forEach(function (card) {
+            const radio = card.querySelector('input[type="radio"]');
+            if (radio) {
+                radio.addEventListener('change', updateRoomAvailability);
+            }
+        });
+
+        updateRoomAvailability();
+    });
+</script>
+@endpush

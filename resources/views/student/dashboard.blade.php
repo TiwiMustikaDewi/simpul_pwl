@@ -154,6 +154,10 @@
             <iconify-icon icon="lucide:sparkles" width="14" height="14"></iconify-icon>
             Portal Aktif
         </span>
+        <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 20px; font-size: 11.5px; font-weight: 600;">
+            <iconify-icon icon="lucide:calendar-range" width="14" height="14"></iconify-icon>
+            {{ $currentPeriod['label'] ?? \App\Support\KpPeriod::current()['label'] }}
+        </span>
     </div>
     <p style="font-size: 13.5px; color: #64748b; margin: 0; line-height: 1.6;">
         Pantau alur Kuliah Praktik kamu secara terstruktur mulai dari pencarian instansi, bimbingan logbook, hingga pendaftaran sidang.
@@ -163,11 +167,11 @@
 <!-- TAHAPAN ALUR KP (STEP PROGRESS TRACKER) -->
 @php
     $stepsData = [
-        1 => ['title' => 'Pengajuan', 'desc' => 'Pilih Instansi & Berkas'],
-        2 => ['title' => 'Penetapan', 'desc' => 'Verifikasi & Pembimbing'],
-        3 => ['title' => 'Pelaksanaan', 'desc' => 'Logbook & Bimbingan'],
-        4 => ['title' => 'Evaluasi', 'desc' => 'Laporan & Sidang KP'],
-        5 => ['title' => 'Selesai', 'desc' => 'Kelulusan & Review Alumni'],
+        1 => ['title' => 'Mengajukan KP', 'desc' => 'Administrasi & Berkas'],
+        2 => ['title' => 'Diterima & Pembimbing', 'desc' => 'Persiapan Mulai KP'],
+        3 => ['title' => 'Sedang Berjalan', 'desc' => 'KP Lapangan & Logbook'],
+        4 => ['title' => 'Laporan & Sidang', 'desc' => 'Pasca-KP & Ujian Sidang'],
+        5 => ['title' => 'Selesai & Ulasan', 'desc' => 'Lulus & Testimoni Alumni'],
     ];
 @endphp
 
@@ -267,17 +271,19 @@
                 </div>
                 @if ($internship)
                     @php
-                        $statusColors = [
-                            'pending' => ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'border' => '#bfdbfe', 'label' => 'Mengajukan Magang (Menunggu Hasil Instansi)'],
-                            'approved' => ['bg' => '#ecfdf5', 'text' => '#065f46', 'border' => '#a7f3d0', 'label' => 'Diterima oleh Instansi (Disetujui)'],
-                            'rejected' => ['bg' => '#fee2e2', 'text' => '#991b1b', 'border' => '#fecaca', 'label' => 'Tempat KP Sudah Diisi / Ditolak'],
-                            'in_progress' => ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'border' => '#bfdbfe', 'label' => 'Sedang Dilaksanakan'],
-                            'completed' => ['bg' => '#dcfce7', 'text' => '#15803d', 'border' => '#bbf7d0', 'label' => 'Selesai & Lulus Sidang'],
+                        $classificationData = $classification ?? \App\Support\KpClassification::forModel($internship);
+                        $statusStyles = [
+                            'pending_verification' => ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'border' => '#bfdbfe'],
+                            'approved_prep' => ['bg' => '#ecfdf5', 'text' => '#065f46', 'border' => '#a7f3d0'],
+                            'field_work' => ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'border' => '#bfdbfe'],
+                            'post_kp' => ['bg' => '#fef3c7', 'text' => '#92400e', 'border' => '#fde68a'],
+                            'completed_all' => ['bg' => '#dcfce7', 'text' => '#15803d', 'border' => '#bbf7d0'],
+                            'rejected' => ['bg' => '#fee2e2', 'text' => '#991b1b', 'border' => '#fecaca'],
                         ];
-                        $st = $statusColors[$internship->status] ?? ['bg' => '#f1f5f9', 'text' => '#475569', 'border' => '#e2e8f0', 'label' => strtoupper($internship->status)];
+                        $st = $statusStyles[$classificationData['substage']] ?? ['bg' => '#f1f5f9', 'text' => '#475569', 'border' => '#e2e8f0'];
                     @endphp
                     <span style="background: {{ $st['bg'] }}; color: {{ $st['text'] }}; border: 1px solid {{ $st['border'] }}; padding: 5px 14px; border-radius: 20px; font-size: 11.5px; font-weight: 600;">
-                        {{ $st['label'] }}
+                        {{ $classificationData['label'] }} · {{ $classificationData['detail_label'] }}
                     </span>
                 @else
                     <span style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; padding: 5px 14px; border-radius: 20px; font-size: 11.5px; font-weight: 600;">
@@ -315,7 +321,10 @@
                                     Tipe Pengajuan
                                 </div>
                                 <div style="font-weight: 600; font-size: 13px; color: #0f172a; line-height: 1.4;">
-                                    {{ $internship->type === 'group' ? 'Kelompok (' . ($internship->group?->name ?? 'Tim') . ')' : 'Individu' }}
+                                    {{ $internship->type === 'group' ? 'Kelompok' : 'Individu' }}
+                                </div>
+                                <div style="font-size: 11.5px; color: #2563eb; font-weight: 600; margin-top: 2px;">
+                                    ID Pengajuan: {{ $internship->applicationCode() }}
                                 </div>
                             </div>
                         </div>
@@ -329,6 +338,9 @@
                                     Periode Pelaksanaan
                                 </div>
                                 <div style="font-weight: 600; font-size: 13px; color: #0f172a; line-height: 1.4;">
+                                    {{ $internship->periodLabel() }}
+                                </div>
+                                <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">
                                     {{ $internship->start_date ? $internship->start_date->format('d M Y') : '-' }} s/d {{ $internship->end_date ? $internship->end_date->format('d M Y') : '-' }}
                                 </div>
                             </div>
@@ -443,9 +455,13 @@
                     @endif
                 </div>
 
-                <!-- QUICK ACTIONS -->
+                <!-- QUICK ACTIONS SESUAI KLASIFIKASI TAHAP KP -->
                 <div class="dashboard-action-buttons">
-                    @if ($internship->status === 'pending')
+                    @php
+                        $substage = ($classification ?? \App\Support\KpClassification::forModel($internship))['substage'];
+                    @endphp
+
+                    @if ($substage === 'pending_verification')
                         <a href="{{ route('mahasiswa.applications.create') }}" class="btn-outline-custom">
                             <iconify-icon icon="lucide:file-edit" width="16" height="16"></iconify-icon>
                             <span>Ubah Berkas Pengajuan</span>
@@ -454,23 +470,44 @@
                             <iconify-icon icon="lucide:search" width="16" height="16"></iconify-icon>
                             <span>Eksplorasi Perusahaan Lain</span>
                         </a>
-                    @elseif (in_array($internship->status, ['in_progress', 'completed']))
+                    @elseif ($substage === 'approved_prep')
+                        @if ($internship->start_date && $internship->start_date->lte(\Carbon\Carbon::today('Asia/Jakarta')))
+                            <a href="{{ route('mahasiswa.logbook.index') }}" class="btn-brand">
+                                <iconify-icon icon="lucide:play-circle" width="16" height="16"></iconify-icon>
+                                <span>Mulai KP &amp; Isi Logbook Harian</span>
+                            </a>
+                        @else
+                            <a href="{{ route('mahasiswa.logbook.index') }}" class="btn-outline-custom">
+                                <iconify-icon icon="lucide:clock" width="16" height="16"></iconify-icon>
+                                <span>Persiapan Mulai KP ({{ $internship->start_date?->format('d M Y') ?? '-' }})</span>
+                            </a>
+                        @endif
+                    @elseif ($substage === 'field_work')
                         <a href="{{ route('mahasiswa.logbook.index') }}" class="btn-brand">
                             <iconify-icon icon="lucide:file-edit" width="16" height="16"></iconify-icon>
-                            <span>Isi Logbook Harian</span>
+                            <span>Isi Logbook Harian Kerja</span>
                         </a>
-                        <a href="{{ route('mahasiswa.reports.index') }}" class="btn-outline-custom">
+                    @elseif ($substage === 'post_kp')
+                        <a href="{{ route('mahasiswa.reports.index') }}" class="btn-brand">
                             <iconify-icon icon="lucide:upload-cloud" width="16" height="16"></iconify-icon>
                             <span>Unggah Laporan Akhir</span>
                         </a>
                         <a href="{{ route('mahasiswa.sidang.index') }}" class="btn-outline-custom">
                             <iconify-icon icon="lucide:award" width="16" height="16"></iconify-icon>
-                            <span>Status Sidang KP</span>
+                            <span>Ajukan / Pantau Sidang KP</span>
                         </a>
-                    @elseif ($internship->status === 'completed')
+                        <a href="{{ route('mahasiswa.logbook.index') }}" class="btn-outline-custom">
+                            <iconify-icon icon="lucide:book-open" width="16" height="16"></iconify-icon>
+                            <span>Lihat Riwayat Logbook</span>
+                        </a>
+                    @elseif ($substage === 'completed_all')
                         <a href="{{ route('mahasiswa.experiences.create') }}" class="btn-brand" style="background: #15803d;">
                             <iconify-icon icon="lucide:star" width="16" height="16"></iconify-icon>
-                            <span>Tulis Ulasan Pengalaman Alumni</span>
+                            <span>{{ $internship->experience ? 'Perbarui Testimoni Ulasan Alumni' : 'Berikan Testimoni Ulasan Alumni' }}</span>
+                        </a>
+                        <a href="{{ route('mahasiswa.sidang.index') }}" class="btn-outline-custom">
+                            <iconify-icon icon="lucide:award" width="16" height="16"></iconify-icon>
+                            <span>Lihat Hasil Sidang</span>
                         </a>
                     @endif
                 </div>

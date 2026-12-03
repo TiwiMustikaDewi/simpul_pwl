@@ -13,9 +13,9 @@ use App\Models\SidangKp;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\User;
+use App\Support\KpPeriod;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'admin@simpul.test'],
             [
-                'name' => 'Admin Jurusan (Dinar Aisa Artika)',
+                'name' => 'Dinar Aisa Artika',
                 'password' => $defaultPassword,
                 'role' => 'admin',
             ]
@@ -161,6 +161,7 @@ class DatabaseSeeder extends Seeder
                 'npm' => '2417051034',
                 'major' => 'S1 Ilmu Komputer',
                 'phone' => '082188990011',
+                'status' => 'kp_aktif',
             ]
         );
 
@@ -178,6 +179,7 @@ class DatabaseSeeder extends Seeder
                 'npm' => '2457051008',
                 'major' => 'S1 Ilmu Komputer',
                 'phone' => '082188990022',
+                'status' => 'kp_aktif',
             ]
         );
 
@@ -195,6 +197,7 @@ class DatabaseSeeder extends Seeder
                 'npm' => '2417051020',
                 'major' => 'S1 Ilmu Komputer',
                 'phone' => '082188990033',
+                'status' => 'belum_kp',
             ]
         );
 
@@ -212,13 +215,14 @@ class DatabaseSeeder extends Seeder
                 'npm' => '2417051027',
                 'major' => 'S1 Ilmu Komputer',
                 'phone' => '082188990044',
+                'status' => 'kp_aktif',
             ]
         );
 
         $alumniUser = User::updateOrCreate(
             ['email' => 'alumni@simpul.test'],
             [
-                'name' => 'Rian Pratama (Alumni KP)',
+                'name' => 'Rian Pratama',
                 'password' => $defaultPassword,
                 'role' => 'student',
             ]
@@ -229,6 +233,7 @@ class DatabaseSeeder extends Seeder
                 'npm' => '2017051099',
                 'major' => 'S1 Ilmu Komputer',
                 'phone' => '082188990099',
+                'status' => 'alumni',
             ]
         );
 
@@ -243,7 +248,7 @@ class DatabaseSeeder extends Seeder
         );
         $mhsA = Student::updateOrCreate(
             ['user_id' => $mhsAUser->id],
-            ['npm' => '2317051001', 'major' => 'S1 Ilmu Komputer', 'phone' => '08111111001']
+            ['npm' => '2317051001', 'major' => 'S1 Ilmu Komputer', 'phone' => '08111111001', 'status' => 'kp_aktif']
         );
 
         $mhsBUser = User::updateOrCreate(
@@ -256,7 +261,7 @@ class DatabaseSeeder extends Seeder
         );
         $mhsB = Student::updateOrCreate(
             ['user_id' => $mhsBUser->id],
-            ['npm' => '2317051002', 'major' => 'S1 Ilmu Komputer', 'phone' => '08111111002']
+            ['npm' => '2317051002', 'major' => 'S1 Ilmu Komputer', 'phone' => '08111111002', 'status' => 'kp_aktif']
         );
 
         $mhsCUser = User::updateOrCreate(
@@ -269,15 +274,15 @@ class DatabaseSeeder extends Seeder
         );
         $mhsC = Student::updateOrCreate(
             ['user_id' => $mhsCUser->id],
-            ['npm' => '2317051003', 'major' => 'S1 Ilmu Komputer', 'phone' => '08111111003']
+            ['npm' => '2317051003', 'major' => 'S1 Ilmu Komputer', 'phone' => '08111111003', 'status' => 'kp_aktif']
         );
 
         // ==========================================
         // 5. Kelompok KP Diskominfo (Tiwi, Yulia, Dinar)
         // ==========================================
         $groupDiskominfo = InternshipGroup::updateOrCreate(
-            ['name' => 'Tim Diskominfo Squad'],
-            ['leader_id' => $tiwiStudent->id]
+            ['leader_id' => $tiwiStudent->id],
+            ['name' => null]
         );
 
         InternshipGroupMember::updateOrCreate(
@@ -294,6 +299,8 @@ class DatabaseSeeder extends Seeder
         // 6. Data Internship Aktif
         // ==========================================
 
+        $currentKpPeriod = KpPeriod::current();
+
         // Tiwi (Diskominfo)
         $tiwiInternship = Internship::updateOrCreate(
             [
@@ -307,6 +314,8 @@ class DatabaseSeeder extends Seeder
                 'title' => 'Pengembangan Sistem Dashboard Pelayanan Publik Diskominfo Provinsi Lampung',
                 'start_date' => Carbon::now()->subMonths(2)->format('Y-m-d'),
                 'end_date' => Carbon::now()->addMonth()->format('Y-m-d'),
+                'academic_year' => $currentKpPeriod['academic_year'],
+                'kp_period' => $currentKpPeriod['kp_period'],
                 'status' => 'in_progress',
                 'admin_note' => 'Disetujui untuk 1 kelompok kerja praktik pada Bidang Aplikasi Informatika.',
             ]
@@ -325,6 +334,8 @@ class DatabaseSeeder extends Seeder
                 'title' => 'Implementasi Modul Pengelolaan Konten Portal Web Provinsi Lampung',
                 'start_date' => Carbon::now()->subMonths(2)->format('Y-m-d'),
                 'end_date' => Carbon::now()->addMonth()->format('Y-m-d'),
+                'academic_year' => $currentKpPeriod['academic_year'],
+                'kp_period' => $currentKpPeriod['kp_period'],
                 'status' => 'in_progress',
                 'admin_note' => 'Disetujui untuk 1 kelompok kerja praktik.',
             ]
@@ -343,7 +354,9 @@ class DatabaseSeeder extends Seeder
                 'title' => 'Otomasi Monitoring Kualitas Jaringan Akses Fiber Optik Berbasis Python & REST API',
                 'start_date' => Carbon::now()->subMonths(3)->format('Y-m-d'),
                 'end_date' => Carbon::now()->subDays(5)->format('Y-m-d'),
-                'status' => 'approved',
+                'academic_year' => $currentKpPeriod['academic_year'],
+                'kp_period' => $currentKpPeriod['kp_period'],
+                'status' => 'in_progress',
                 'admin_note' => 'Diterima magang divisi Network Telkom.',
             ]
         );
@@ -361,6 +374,8 @@ class DatabaseSeeder extends Seeder
                 'title' => 'Pengembangan Modul Monitoring Jaringan FTTH Telkom Regional',
                 'start_date' => Carbon::now()->subDays(10)->format('Y-m-d'),
                 'end_date' => Carbon::now()->addDays(50)->format('Y-m-d'),
+                'academic_year' => $currentKpPeriod['academic_year'],
+                'kp_period' => $currentKpPeriod['kp_period'],
                 'status' => 'in_progress',
                 'admin_note' => 'Berkas pengantar dan surat penerimaan PT Telkom valid.',
             ]
@@ -379,6 +394,8 @@ class DatabaseSeeder extends Seeder
                 'title' => 'Automasi Validasi Data Transaksi Agen BRILink',
                 'start_date' => Carbon::now()->subDays(15)->format('Y-m-d'),
                 'end_date' => Carbon::now()->addDays(45)->format('Y-m-d'),
+                'academic_year' => $currentKpPeriod['academic_year'],
+                'kp_period' => $currentKpPeriod['kp_period'],
                 'status' => 'in_progress',
                 'admin_note' => 'Diterima Unit IT Kanwil.',
             ]
@@ -395,12 +412,15 @@ class DatabaseSeeder extends Seeder
                 'title' => 'Dashboard Pemantauan Kinerja Mesin ATM Kanwil Bandar Lampung',
                 'start_date' => Carbon::now()->subDays(15)->format('Y-m-d'),
                 'end_date' => Carbon::now()->addDays(45)->format('Y-m-d'),
+                'academic_year' => $currentKpPeriod['academic_year'],
+                'kp_period' => $currentKpPeriod['kp_period'],
                 'status' => 'in_progress',
                 'admin_note' => 'Diterima Unit IT Kanwil.',
             ]
         );
 
         // Alumni (Selesai KP & Review)
+        $alumniPeriod = KpPeriod::inferFromDate(Carbon::now()->subMonths(6));
         $completedInternship = Internship::updateOrCreate(
             [
                 'student_id' => $alumniStudent->id,
@@ -413,6 +433,8 @@ class DatabaseSeeder extends Seeder
                 'title' => 'Implementasi RESTful API Layanan Indihome Digital Touchpoint',
                 'start_date' => Carbon::now()->subMonths(6)->format('Y-m-d'),
                 'end_date' => Carbon::now()->subMonths(4)->format('Y-m-d'),
+                'academic_year' => $alumniPeriod['academic_year'],
+                'kp_period' => $alumniPeriod['kp_period'],
                 'status' => 'completed',
                 'admin_note' => 'KP telah selesai dan lulus sidang.',
             ]
@@ -504,6 +526,33 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        // Logbook Alumni (KP selesai)
+        InternshipLog::updateOrCreate(
+            [
+                'internship_id' => $completedInternship->id,
+                'date' => Carbon::now()->subMonths(5)->startOfMonth()->addDays(9)->format('Y-m-d'),
+            ],
+            [
+                'activity' => 'Perancangan Skema Database & Endpoint Autentikasi Indihome Touchpoint',
+                'description' => 'Menyusun struktur tabel layanan dan mengimplementasikan endpoint autentikasi berbasis token sesuai arsitektur backend tim.',
+                'status' => 'approved',
+                'supervisor_note' => 'Dokumentasi struktur endpoint dan skema tabel sudah lengkap.',
+            ]
+        );
+
+        InternshipLog::updateOrCreate(
+            [
+                'internship_id' => $completedInternship->id,
+                'date' => Carbon::now()->subMonths(4)->startOfMonth()->addDays(11)->format('Y-m-d'),
+            ],
+            [
+                'activity' => 'Pengujian Integrasi API & Penyusunan Dokumentasi Swagger',
+                'description' => 'Menjalankan pengujian integrasi end-to-end menggunakan Postman dan menyusun dokumentasi API bersama mentor lapangan.',
+                'status' => 'approved',
+                'supervisor_note' => 'Siap dilanjutkan ke penyusunan laporan akhir dan sidang KP.',
+            ]
+        );
+
         // ==========================================
         // 8. Laporan Akhir KP
         // ==========================================
@@ -530,11 +579,14 @@ class DatabaseSeeder extends Seeder
         // ==========================================
         // 9. Sidang KP
         // ==========================================
+        $zahraSidangDate = Carbon::now()->addDays(3)->setHour(9)->setMinute(30)->setSecond(0);
         SidangKp::updateOrCreate(
             ['internship_id' => $zahraInternship->id],
             [
-                'sidang_date' => Carbon::now()->addDays(3)->setHour(9)->setMinute(30)->setSecond(0),
-                'room' => 'Ruang Sidang 1 Gedung Dekanat FMIPA Unila',
+                'proposed_date' => $zahraSidangDate,
+                'proposed_room' => 'Ruang Seminar A',
+                'sidang_date' => $zahraSidangDate,
+                'room' => 'Ruang Seminar A',
                 'status' => 'scheduled',
                 'grade' => null,
                 'notes' => 'Siapkan slide presentasi maksimal 15 menit dan bawa lembar berita acara sidang.',

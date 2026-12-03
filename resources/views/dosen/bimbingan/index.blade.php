@@ -3,13 +3,20 @@
 @section('title', 'Mahasiswa Bimbingan')
 
 @section('content')
-    <div class="page-top">
-        <div>
-            <div class="breadcrumb">SIMPUL / Dosen / Mahasiswa Bimbingan</div>
-            <h1>Mahasiswa Bimbingan KP</h1>
-            <p>Daftar seluruh mahasiswa Kuliah Praktik yang menjadi tanggung jawab bimbingan Anda.</p>
+    <div class="workflow-page-header workflow-page-header-inline">
+        <a
+            href="{{ route('dosen.dashboard') }}"
+            class="workflow-back-button"
+            aria-label="Kembali ke Dashboard"
+        >
+            <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
+        </a>
+        <div class="page-top">
+            <div>
+                <h1>Mahasiswa Bimbingan KP</h1>
+                <p>Daftar seluruh mahasiswa Kuliah Praktik yang menjadi tanggung jawab bimbingan Anda.</p>
+            </div>
         </div>
-        <a href="{{ route('dosen.dashboard') }}" class="btn btn-outline">← Dashboard</a>
     </div>
 
     @if (session('success'))
@@ -28,51 +35,66 @@
             <div class="stat-hint">Keseluruhan bimbingan Anda</div>
         </div>
         <div class="stat-card yellow">
-            <div class="stat-number">{{ number_format($counts['in_progress']) }}</div>
-            <div class="stat-label">Sedang Berjalan</div>
-            <div class="stat-hint">Aktivitas KP di lapangan</div>
+            <div class="stat-number">{{ number_format($counts['applying']) }}</div>
+            <div class="stat-label">Mengajukan KP</div>
+            <div class="stat-hint">Administrasi hingga diterima</div>
         </div>
         <div class="stat-card green">
-            <div class="stat-number">{{ number_format($counts['approved']) }}</div>
-            <div class="stat-label">Disetujui</div>
-            <div class="stat-hint">Siap/menuju pelaksanaan</div>
+            <div class="stat-number">{{ number_format($counts['in_progress']) }}</div>
+            <div class="stat-label">Sedang Berjalan</div>
+            <div class="stat-hint">Pelaksanaan KP &amp; logbook</div>
         </div>
         <div class="stat-card green" style="background: #eafaf3; border-color: #bcebd7;">
             <div class="stat-number" style="color: var(--green);">{{ number_format($counts['completed']) }}</div>
-            <div class="stat-label">Selesai / Lulus</div>
-            <div class="stat-hint">Telah selesai dievaluasi</div>
+            <div class="stat-label">Selesai</div>
+            <div class="stat-hint">Laporan, sidang &amp; ulasan</div>
         </div>
     </div>
 
     <!-- FILTER BAR -->
     <div class="filter-bar">
         <div class="filter-group">
-            <a href="{{ route('dosen.students.index', ['status' => 'all']) }}" class="filter-pill {{ $statusFilter === 'all' ? 'active' : '' }}">
+            <a href="{{ route('dosen.students.index', ['status' => 'all', 'academic_year' => $yearFilter, 'kp_period' => $periodFilter ?? 'all', 'q' => $search]) }}" class="filter-pill {{ $statusFilter === 'all' ? 'active' : '' }}">
                 Semua <span class="filter-count">{{ $counts['all'] }}</span>
             </a>
-            <a href="{{ route('dosen.students.index', ['status' => 'in_progress']) }}" class="filter-pill {{ $statusFilter === 'in_progress' ? 'active' : '' }}">
+            <a href="{{ route('dosen.students.index', ['status' => 'applying', 'academic_year' => $yearFilter, 'kp_period' => $periodFilter ?? 'all', 'q' => $search]) }}" class="filter-pill {{ $statusFilter === 'applying' ? 'active' : '' }}">
+                Mengajukan KP <span class="filter-count">{{ $counts['applying'] }}</span>
+            </a>
+            <a href="{{ route('dosen.students.index', ['status' => 'in_progress', 'academic_year' => $yearFilter, 'kp_period' => $periodFilter ?? 'all', 'q' => $search]) }}" class="filter-pill {{ $statusFilter === 'in_progress' ? 'active' : '' }}">
                 Sedang Berjalan <span class="filter-count">{{ $counts['in_progress'] }}</span>
             </a>
-            <a href="{{ route('dosen.students.index', ['status' => 'approved']) }}" class="filter-pill {{ $statusFilter === 'approved' ? 'active' : '' }}">
-                Disetujui <span class="filter-count">{{ $counts['approved'] }}</span>
-            </a>
-            <a href="{{ route('dosen.students.index', ['status' => 'completed']) }}" class="filter-pill {{ $statusFilter === 'completed' ? 'active' : '' }}">
+            <a href="{{ route('dosen.students.index', ['status' => 'completed', 'academic_year' => $yearFilter, 'kp_period' => $periodFilter ?? 'all', 'q' => $search]) }}" class="filter-pill {{ $statusFilter === 'completed' ? 'active' : '' }}">
                 Selesai <span class="filter-count">{{ $counts['completed'] }}</span>
             </a>
         </div>
 
-        <form method="GET" action="{{ route('dosen.students.index') }}" style="display: flex; gap: 8px;">
+        <form method="GET" action="{{ route('dosen.students.index') }}" class="dosen-filter-form" style="flex-wrap: wrap;">
             <input type="hidden" name="status" value="{{ $statusFilter }}">
+            <select name="academic_year" class="form-control" style="width: auto; min-width: 145px;" aria-label="Filter Tahun Pelajaran">
+                <option value="all" {{ $yearFilter === 'all' ? 'selected' : '' }}>Semua Tahun</option>
+                @foreach ($academicYearOptions as $yearOption)
+                    <option value="{{ $yearOption }}" {{ $yearFilter === $yearOption ? 'selected' : '' }}>
+                        TA {{ $yearOption }}
+                    </option>
+                @endforeach
+            </select>
+            <select name="kp_period" class="form-control" style="width: auto; min-width: 185px;" aria-label="Filter Periode KP">
+                <option value="all" {{ $periodFilter === null ? 'selected' : '' }}>Semua Periode</option>
+                @foreach ($periodOptions as $periodNum => $periodText)
+                    <option value="{{ $periodNum }}" {{ $periodFilter === (int) $periodNum ? 'selected' : '' }}>
+                        {{ $periodText }}
+                    </option>
+                @endforeach
+            </select>
             <input
                 type="text"
                 name="q"
                 value="{{ $search }}"
                 placeholder="Cari nama, NPM, perusahaan..."
                 class="form-control"
-                style="width: 250px;"
             >
-            <button type="submit" class="btn btn-primary btn-sm">Cari</button>
-            @if ($search)
+            <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
+            @if ($search || $yearFilter !== 'all' || $periodFilter !== null)
                 <a href="{{ route('dosen.students.index', ['status' => $statusFilter]) }}" class="btn btn-outline btn-sm">Reset</a>
             @endif
         </form>
@@ -90,7 +112,7 @@
                 <thead>
                     <tr>
                         <th>Mahasiswa</th>
-                        <th>Perusahaan &amp; Judul</th>
+                        <th>Perusahaan</th>
                         <th>Periode</th>
                         <th>Status KP</th>
                         <th>Progres Logbook</th>
@@ -112,40 +134,48 @@
                                         {{ $studentInitials }}
                                     </div>
                                     <div>
-                                        <strong style="color: var(--blue-dark); font-size: 12px;">{{ $item->student_name }}</strong>
+                                        <strong style="color: #0f172a; font-size: 13.5px;">{{ $item->student_name }}</strong>
                                         <small>{{ $item->npm }} · {{ $item->major }}</small>
-                                        @if ($item->type === 'group')
-                                            <small><span class="count-chip" style="font-size: 9px; background: #e0efff; color: var(--blue-dark); padding: 2px 7px;">Kelompok: {{ $item->group_name ?? 'Tim' }}</span></small>
-                                        @else
-                                            <small><span style="color: var(--muted); font-size: 9px;">Individu</span></small>
-                                        @endif
+                                        <small style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
+                                            <span class="count-chip" style="font-size: 11px; background: #eff6ff; color: #1d4ed8; padding: 2px 8px;">
+                                                {{ \App\Support\ApplicationCode::format((int) $item->id, $item->application_code) }}
+                                            </span>
+                                            <span class="count-chip" style="font-size: 11px; background: {{ $item->type === 'group' ? '#e0efff' : '#f1f5f9' }}; color: {{ $item->type === 'group' ? 'var(--blue-dark)' : '#475569' }}; padding: 2px 8px;">
+                                                {{ $item->type === 'group' ? 'Kelompok' : 'Individu' }}
+                                            </span>
+                                        </small>
                                     </div>
                                 </div>
                             </td>
-                            <td data-label="Perusahaan &amp; Judul">
+                            <td data-label="Perusahaan">
                                 <strong>{{ $item->company_name }}</strong>
                                 <small>{{ $item->company_city }}</small>
-                                <small style="color: var(--blue-dark); font-style: italic; margin-top: 2px;">"{{ $item->title }}"</small>
                             </td>
                             <td data-label="Periode">
-                                {{ \Carbon\Carbon::parse($item->start_date)->locale('id')->translatedFormat('d M Y') }}<br>
-                                <small>s/d {{ \Carbon\Carbon::parse($item->end_date)->locale('id')->translatedFormat('d M Y') }}</small>
+                                <strong style="display: block; font-size: 12px; color: #1e40af; font-weight: 600;">
+                                    {{ \App\Support\KpPeriod::formatLabel($item->academic_year ?? null, isset($item->kp_period) ? (int) $item->kp_period : null, $item->start_date) }}
+                                </strong>
+                                @if ($item->start_date && $item->end_date)
+                                    <small>{{ \Carbon\Carbon::parse($item->start_date)->locale('id')->translatedFormat('d M Y') }} – {{ \Carbon\Carbon::parse($item->end_date)->locale('id')->translatedFormat('d M Y') }}</small>
+                                @endif
                             </td>
                             <td data-label="Status KP">
-                                <span class="status-pill {{ $item->status }}">
-                                    {{ ['in_progress' => 'Sedang berjalan', 'approved' => 'Disetujui', 'completed' => 'Selesai', 'pending' => 'Pending', 'rejected' => 'Ditolak'][$item->status] ?? $item->status }}
+                                <span class="status-pill {{ $item->classification['pill_class'] }}">
+                                    {{ $item->classification['label'] }}
                                 </span>
+                                <small style="display: block; margin-top: 3px;">{{ $item->classification['detail_label'] }}</small>
                             </td>
                             <td data-label="Progres Logbook">
                                 <div class="mini-progress-wrap">
                                     <div class="mini-progress-bar" title="{{ $logPct }}% disetujui">
                                         <div class="mini-progress-fill" style="width: {{ $logPct }}%;"></div>
                                     </div>
-                                    <strong style="font-size: 11px;">{{ $item->approved_logs }}/{{ $item->total_logs }}</strong>
+                                    <strong style="font-size: 12.5px;">{{ $item->approved_logs }}/{{ $item->total_logs }}</strong>
                                 </div>
                                 @if ($item->pending_logs > 0)
-                                    <small style="color: #b25e00; font-weight: 700; display: block; margin-top: 3px;">
-                                        ⚡ {{ $item->pending_logs }} menunggu review
+                                    <small style="color: #b25e00; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; margin-top: 3px;">
+                                        <iconify-icon icon="lucide:clock" width="13" height="13" aria-hidden="true"></iconify-icon>
+                                        <span>{{ $item->pending_logs }} menunggu review</span>
                                     </small>
                                 @endif
                             </td>
@@ -174,7 +204,7 @@
                             </td>
                             <td data-label="Aksi">
                                 <a href="{{ route('dosen.students.show', $item->id) }}" class="btn btn-outline btn-sm">
-                                    Detail Bimbingan →
+                                    Detail Bimbingan
                                 </a>
                             </td>
                         </tr>
@@ -182,9 +212,11 @@
                         <tr>
                             <td colspan="8" class="table-empty">
                                 <div style="padding: 20px 0;">
-                                    <div style="font-size: 24px; margin-bottom: 6px;">📂</div>
+                                    <div style="margin-bottom: 8px; color: #94a3b8;">
+                                        <iconify-icon icon="lucide:folder-open" width="28" height="28" aria-hidden="true"></iconify-icon>
+                                    </div>
                                     <strong>Tidak ada mahasiswa bimbingan yang sesuai</strong>
-                                    <p style="margin-top: 4px; font-size: 11px; color: var(--muted);">Coba ubah filter status atau kata kunci pencarian Anda.</p>
+                                    <p style="margin-top: 4px; font-size: 13px; color: var(--muted);">Coba ubah filter status atau kata kunci pencarian Anda.</p>
                                 </div>
                             </td>
                         </tr>

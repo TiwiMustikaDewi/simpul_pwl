@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\Internship;
+use App\Models\Notification;
 use App\Models\SidangKp;
+use App\Models\User;
+use App\Support\SidangSchedule;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SidangController extends Controller
@@ -22,7 +26,7 @@ class SidangController extends Controller
         $sidang = null;
         if ($student) {
             $internship = Internship::with(['company', 'supervisor.user', 'reports', 'sidang'])
-                ->where(function ($q) use ($student) {
+                ->where(function ($q) use ($student): void {
                     $q->where('student_id', $student->id)
                         ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
                 })
@@ -32,9 +36,20 @@ class SidangController extends Controller
             $sidang = $internship?->sidang;
         }
 
+        $rooms = SidangSchedule::rooms();
+        $upcomingBookings = SidangSchedule::upcomingBookings($sidang?->id);
+        $bookedSlots = $upcomingBookings->map(fn (object $booking): array => [
+            'room' => (string) $booking->room,
+            'timestamp' => Carbon::parse($booking->sidang_date)->timestamp * 1000,
+            'formatted' => Carbon::parse($booking->sidang_date)->locale('id')->translatedFormat('d M Y, H:i').' WIB',
+        ])->values()->all();
+
         return view('student.sidang.index', [
             'internship' => $internship,
             'sidang' => $sidang,
+            'rooms' => $rooms,
+            'upcomingBookings' => $upcomingBookings,
+            'bookedSlots' => $bookedSlots,
         ]);
     }
 
@@ -43,31 +58,43 @@ class SidangController extends Controller
         $user = Auth::user();
         $student = $user->student;
 
-        $internship = Internship::where(function ($q) use ($student) {
+        $internship = Internship::where(function ($q) use ($student): void {
             $q->where('student_id', $student->id)
                 ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
         })
             ->whereIn('status', ['in_progress', 'completed'])
             ->firstOrFail();
 
-        if ($internship->sidang) {
+        if ($internship->sidang && $internship->sidang->status !== 'rejected') {
             return back()->with('info', 'Pengajuan sidang sudah terdaftar.');
         }
 
         $validated = $request->validate([
             'proposed_date' => ['required', 'date', 'after:now'],
+            'proposed_room' => ['required', 'string', Rule::in(SidangSchedule::rooms())],
             'presentation_file' => ['nullable', 'file', 'mimes:pdf,ppt,pptx,zip', 'max:20480'],
             'student_notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'proposed_room.required' => 'Pilih salah satu ruang seminar yang tersedia.',
+            'proposed_room.in' => 'Ruang seminar yang dipilih tidak valid.',
         ]);
 
-        $filePath = null;
+        if (SidangSchedule::hasConflict($validated['proposed_date'], $validated['proposed_room'], $internship->sidang?->id)) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'proposed_room' => "Jadwal pada waktu tersebut di {$validated['proposed_room']} sudah dibooking mahasiswa lain. Silakan pilih ruang atau waktu lain.",
+                ]);
+        }
+
+        $filePath = $internship->sidang?->presentation_file;
         if ($request->hasFile('presentation_file')) {
             $filePath = $request->file('presentation_file')->store('presentation_slides', 'public');
         }
 
-        SidangKp::create([
-            'internship_id' => $internship->id,
-            'proposed_date' => ! empty($validated['proposed_date']) ? Carbon::parse($validated['proposed_date']) : null,
+        $payload = [
+            'proposed_date' => Carbon::parse($validated['proposed_date']),
+            'proposed_room' => $validated['proposed_room'],
             'presentation_file' => $filePath,
             'student_notes' => $validated['student_notes'] ?? null,
             'sidang_date' => null,
@@ -75,8 +102,27 @@ class SidangController extends Controller
             'status' => 'submitted',
             'grade' => null,
             'notes' => null,
-        ]);
+        ];
 
-        return back()->with('success', 'Pendaftaran sidang KP berhasil diajukan! Usulan jadwal Anda telah dikirimkan ke Admin Jurusan untuk diverifikasi dan ditetapkan.');
+        if ($internship->sidang) {
+            $internship->sidang->update($payload);
+        } else {
+            SidangKp::create([
+                'internship_id' => $internship->id,
+                ...$payload,
+            ]);
+        }
+
+        $formattedProposal = Carbon::parse($validated['proposed_date'])->locale('id')->translatedFormat('d M Y, H:i').' WIB';
+        User::where('role', 'admin')->get()->each(function (User $admin) use ($user, $validated, $formattedProposal): void {
+            Notification::create([
+                'user_id' => $admin->id,
+                'title' => 'Pengajuan Jadwal Sidang KP Baru',
+                'message' => "{$user->name} mengajukan sidang KP di {$validated['proposed_room']} pada {$formattedProposal}. Menunggu ACC Admin.",
+                'is_read' => false,
+            ]);
+        });
+
+        return back()->with('success', 'Pendaftaran sidang KP berhasil diajukan! Usulan jadwal & ruang seminar Anda telah dikirim ke Admin Jurusan untuk di-ACC.');
     }
 }

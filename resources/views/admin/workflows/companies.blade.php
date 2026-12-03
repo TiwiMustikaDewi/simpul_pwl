@@ -8,15 +8,15 @@
             @csrf
             <div class="form-grid">
                 <label class="form-field">
-                    <span>Nama perusahaan / instansi</span>
+                    <span>Nama perusahaan / instansi <span class="required-star" aria-hidden="true">*</span></span>
                     <input class="form-control" type="text" name="name" value="{{ old('name') }}" required maxlength="255">
                 </label>
                 <label class="form-field">
-                    <span>Kota</span>
+                    <span>Kota <span class="required-star" aria-hidden="true">*</span></span>
                     <input class="form-control" type="text" name="city" value="{{ old('city') }}" required maxlength="255">
                 </label>
                 <label class="form-field form-field-wide">
-                    <span>Alamat</span>
+                    <span>Alamat <span class="required-star" aria-hidden="true">*</span></span>
                     <textarea class="form-control" name="address" rows="3" required maxlength="5000">{{ old('address') }}</textarea>
                 </label>
                 <label class="form-field form-field-wide">
@@ -68,7 +68,12 @@
                 <div class="workflow-card-heading">
                     <div>
                         <h2>{{ $company->name }}</h2>
-                        <p>{{ $company->city }} · {{ $company->internship_count }} pengajuan KP</p>
+                        <p>
+                            {{ $company->city }} · {{ $company->internship_count }} pengajuan KP
+                            @if ((int) $company->internship_count > 0)
+                                ({{ $company->group_count }} kelompok · {{ $company->individual_count }} individu)
+                            @endif
+                        </p>
                     </div>
                     <div class="company-row-actions">
                         <a

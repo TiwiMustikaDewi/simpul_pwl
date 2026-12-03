@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\KpPeriod;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -41,6 +42,16 @@ class Company extends Model
      */
     public function getQuotaInfoAttribute(): array
     {
+        return $this->quotaInfoForPeriod();
+    }
+
+    /**
+     * Get quota information for the company, optionally scoped to an academic year and KP period.
+     *
+     * @return array<string, mixed>
+     */
+    public function quotaInfoForPeriod(?string $academicYear = null, ?int $kpPeriod = null): array
+    {
         // Load active internships (status 'approved' or 'in_progress')
         $activeInternships = $this->internships()
             ->with(['student.user', 'group.members.student.user'])
@@ -51,6 +62,22 @@ class Company extends Model
             ->with(['student.user', 'group'])
             ->where('status', 'pending')
             ->get();
+
+        if ($academicYear !== null && $kpPeriod !== null) {
+            $matchesPeriod = static function (Internship $internship) use ($academicYear, $kpPeriod): bool {
+                $resolved = KpPeriod::resolve(
+                    $internship->start_date?->format('Y-m-d'),
+                    $internship->academic_year,
+                    $internship->kp_period ? (int) $internship->kp_period : null
+                );
+
+                return $resolved['academic_year'] === $academicYear
+                    && $resolved['kp_period'] === $kpPeriod;
+            };
+
+            $activeInternships = $activeInternships->filter($matchesPeriod)->values();
+            $pendingInternships = $pendingInternships->filter($matchesPeriod)->values();
+        }
 
         $groupInternship = $activeInternships->firstWhere('type', 'group');
         $individualInternships = $activeInternships->where('type', 'individual');

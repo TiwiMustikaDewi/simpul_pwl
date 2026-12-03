@@ -6,8 +6,8 @@
 <style>
     .dosen-notification-page { max-width: 960px; margin: 0 auto; }
     .dosen-notification-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
-    .dosen-notification-heading h1 { margin: 0; color: #0f172a; font-size: 23px; font-weight: 700; }
-    .dosen-notification-heading p { margin: 5px 0 0; color: #64748b; font-size: 13px; }
+    .dosen-notification-heading h1 { margin: 0; color: #0f172a; font-size: 22px; font-weight: 700; line-height: 1.3; }
+    .dosen-notification-heading p { margin: 4px 0 0; color: #64748b; font-size: 13px; line-height: 1.6; }
     .dosen-notification-filters { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
     .dosen-notification-filter { display: inline-flex; gap: 7px; align-items: center; padding: 7px 14px; border-radius: 20px; background: #f1f5f9; color: #475569; font-size: 12px; text-decoration: none; }
     .dosen-notification-filter.is-active { background: #2563eb; color: #fff; }
@@ -32,9 +32,18 @@
 @section('content')
 <div class="dosen-notification-page">
     <div class="dosen-notification-heading">
-        <div>
-            <h1>Pusat Notifikasi</h1>
-            <p>Pengumuman dan penugasan bimbingan KP untuk Anda.</p>
+        <div class="workflow-page-header-inline">
+            <a
+                href="{{ route('dosen.dashboard') }}"
+                class="workflow-back-button"
+                aria-label="Kembali ke Dashboard"
+            >
+                <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
+            </a>
+            <div>
+                <h1>Pusat Notifikasi</h1>
+                <p>Pengumuman dan penugasan bimbingan KP untuk Anda.</p>
+            </div>
         </div>
         @if ($unreadCount > 0)
             <form action="{{ route('dosen.notifications.read-all') }}" method="POST">

@@ -489,6 +489,12 @@
             margin-bottom: 5px;
         }
 
+        .required-star {
+            color: #ef4444;
+            font-weight: 700;
+            margin-left: 2px;
+        }
+
         .input-wrap {
             position: relative;
             display: flex;
@@ -881,7 +887,7 @@
 
                     <!-- Role Selector -->
                     <div class="form-group">
-                        <label for="role" class="form-label">Masuk sebagai</label>
+                        <label for="role" class="form-label">Masuk sebagai <span class="required-star" aria-hidden="true">*</span></label>
                         <div class="select-wrap">
                             <select id="role" name="role" class="form-select" required>
                                 <option value="student" {{ old('role', request('role', 'student')) === 'student' ? 'selected' : '' }}>
@@ -904,7 +910,7 @@
 
                     <!-- Email Input -->
                     <div class="form-group">
-                        <label for="email" class="form-label">Email Address</label>
+                        <label for="email" class="form-label">Email Address <span class="required-star" aria-hidden="true">*</span></label>
                         <div class="input-wrap">
                             <input
                                 type="email"
@@ -922,7 +928,7 @@
 
                     <!-- Password Input with Toggle Eye -->
                     <div class="form-group">
-                        <label for="password" class="form-label">Password</label>
+                        <label for="password" class="form-label">Password <span class="required-star" aria-hidden="true">*</span></label>
                         <div class="input-wrap">
                             <input
                                 type="password"

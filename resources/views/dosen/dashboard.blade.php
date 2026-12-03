@@ -5,24 +5,24 @@
 @section('content')
 
     @php
-        $statusLabel = [
-            'in_progress' => 'Sedang berjalan',
-            'approved'    => 'Disetujui',
-            'completed'   => 'Selesai',
-            'pending'     => 'Menunggu',
-            'rejected'    => 'Ditolak',
+        $statusMeta = [
+            'in_progress' => ['label' => 'Sedang berjalan', 'color' => '#2563eb'],
+            'approved'    => ['label' => 'Disetujui', 'color' => '#18a875'],
+            'completed'   => ['label' => 'Selesai', 'color' => '#10b981'],
+            'pending'     => ['label' => 'Menunggu', 'color' => '#f5a623'],
+            'rejected'    => ['label' => 'Ditolak', 'color' => '#f05b5b'],
         ];
-        $totalKp = max(array_sum($statusCounts), 1);
+        $rawTotalKp = array_sum($statusCounts);
+        $totalKp = max($rawTotalKp, 1);
+        $circumference = 2 * pi() * 42;
+        $donutOffset = 0.0;
     @endphp
 
     <div class="page-top">
         <div>
-            <div class="breadcrumb">SIMPUL / Dashboard Dosen</div>
             <h1>Dashboard Dosen Pembimbing</h1>
             <p>Monitoring bimbingan mahasiswa, verifikasi logbook harian, review laporan, dan evaluasi sidang KP.</p>
         </div>
-
-        <div class="period-badge">▣ Periode KP {{ $period }}</div>
     </div>
 
     @if (session('success'))
@@ -36,28 +36,16 @@
 
             <!-- WELCOME BANNER -->
             <section class="welcome-banner">
-                <div class="eyebrow">DOSEN PEMBIMBING · UNIVERSITAS LAMPUNG</div>
-
                 <h2>
-                    Selamat datang,<br>
-                    <span>{{ auth()->user()->name }}!</span>
+                    Selamat datang, <span>{{ auth()->user()->name }}!</span>
                 </h2>
 
-                <p class="welcome-text">
-                    NIP: <strong>{{ $supervisor->nip }}</strong> · Departemen: <strong>{{ $supervisor->department }}</strong><br>
-                    Pantau aktivitas mahasiswa bimbingan, berikan catatan atau persetujuan logbook kegiatan, serta lakukan review laporan dan penilaian sidang.
-                </p>
-
-                <div class="form-actions">
-                    <a href="{{ route('dosen.logs.index', ['status' => 'submitted']) }}" class="btn btn-primary">
+                <div class="form-actions" style="margin-top: 14px;">
+                    <a href="{{ route('dosen.logs.index', ['status' => 'submitted']) }}" class="btn btn-primary btn-sm">
                         Tinjau Logbook
                         @if ($stats['pending_logs'] > 0)
                             <span class="count-chip">{{ $stats['pending_logs'] }}</span>
                         @endif
-                        <span>→</span>
-                    </a>
-                    <a href="{{ route('dosen.students.index') }}" class="btn btn-outline">
-                        Semua Mahasiswa Bimbingan
                     </a>
                 </div>
             </section>
@@ -125,73 +113,15 @@
                 </div>
             </section>
 
-            <!-- MAHASISWA BIMBINGAN TERBARU -->
-            <section>
-                <div class="section-heading">
-                    <div>
-                        <h2>Mahasiswa Bimbingan Terbaru</h2>
-                        <p>Daftar mahasiswa KP yang terakhir diperbarui atau ditetapkan kepada Anda.</p>
-                    </div>
-                    <a href="{{ route('dosen.students.index') }}" class="text-link">Lihat Semua ({{ $stats['total_students'] }}) →</a>
-                </div>
-
-                <div class="panel workflow-panel">
-                    <div class="workflow-table-wrap">
-                        <table class="workflow-table">
-                            <thead>
-                                <tr>
-                                    <th>Mahasiswa</th>
-                                    <th>Tempat &amp; Judul KP</th>
-                                    <th>Periode</th>
-                                    <th>Status</th>
-                                    <th>Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse ($recentStudents as $student)
-                                    <tr class="searchable-card">
-                                        <td data-label="Mahasiswa">
-                                            <div style="display: flex; align-items: center; gap: 10px;">
-                                                <div class="mini-avatar">
-                                                    {{ strtoupper(mb_substr($student->student_name, 0, 1)) }}
-                                                </div>
-                                                <div>
-                                                    <strong>{{ $student->student_name }}</strong>
-                                                    <small>{{ $student->npm }}</small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td data-label="Tempat &amp; Judul KP">
-                                            <strong>{{ $student->company_name }}</strong>
-                                            <small style="color: var(--blue-dark); font-style: italic;">"{{ $student->title }}"</small>
-                                        </td>
-                                        <td data-label="Periode">
-                                            {{ \Carbon\Carbon::parse($student->start_date)->locale('id')->translatedFormat('d M Y') }}<br>
-                                            <small>s/d {{ \Carbon\Carbon::parse($student->end_date)->locale('id')->translatedFormat('d M Y') }}</small>
-                                        </td>
-                                        <td data-label="Status">
-                                            <span class="status-pill {{ $student->status }}">
-                                                {{ ['in_progress' => 'Sedang berjalan', 'approved' => 'Disetujui', 'completed' => 'Selesai', 'pending' => 'Pending', 'rejected' => 'Ditolak'][$student->status] ?? $student->status }}
-                                            </span>
-                                        </td>
-                                        <td data-label="Aksi">
-                                            <a href="{{ route('dosen.students.show', $student->id) }}" class="btn btn-outline btn-sm">
-                                                Detail →
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="table-empty">
-                                            Belum ada mahasiswa bimbingan yang terdaftar.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
+            <!-- GRAFIK TREN LOGBOOK BIMBINGAN -->
+            @include('partials.monthly-logbook-chart', [
+                'monthlyLogTrend' => $monthlyLogTrend,
+                'logSummary' => $logSummary,
+                'chartId' => 'dosen',
+                'chartTitle' => 'Tren Logbook Mahasiswa Bimbingan (6 Bulan)',
+                'chartSubtitle' => 'Ringkasan aktivitas logbook masuk dan disetujui dari mahasiswa bimbingan Anda.',
+                'chartPanelStyle' => 'margin-bottom: 0;',
+            ])
 
             <!-- LOGBOOK PERLU TINDAKAN -->
             <section id="perlu-tindakan">
@@ -200,7 +130,7 @@
                         <h2>Logbook Perlu Ditinjau</h2>
                         <p>Catatan kegiatan mahasiswa yang baru diajukan dan membutuhkan respon Anda.</p>
                     </div>
-                    <a href="{{ route('dosen.logs.index', ['status' => 'submitted']) }}" class="text-link">Lihat Semua ({{ $stats['pending_logs'] }}) →</a>
+                    <a href="{{ route('dosen.logs.index', ['status' => 'submitted']) }}" class="text-link">Lihat Semua ({{ $stats['pending_logs'] }}) &gt;</a>
                 </div>
 
                 <div class="panel">
@@ -214,11 +144,11 @@
                                 <div class="row-title">{{ $log->student_name }} ({{ $log->npm }})</div>
                                 <div class="row-meta">
                                     {{ \Carbon\Carbon::parse($log->date)->locale('id')->translatedFormat('d M Y') }}
-                                    · <strong>{{ $log->activity }}</strong>
+                                    · {{ $log->activity }}
                                 </div>
                             </div>
 
-                            <a href="{{ route('dosen.logs.index', ['student_id' => $log->internship_id]) }}" class="btn btn-primary btn-sm">Periksa →</a>
+                            <a href="{{ route('dosen.logs.index', ['student_id' => $log->internship_id]) }}" class="btn btn-primary btn-sm">Periksa</a>
                         </div>
                     @empty
                         <div class="empty-state">
@@ -226,72 +156,6 @@
                             Semua logbook kegiatan mahasiswa bimbingan telah ditinjau dengan baik.
                         </div>
                     @endforelse
-                </div>
-            </section>
-
-            <!-- MENU LAYANAN PEMBIMBING -->
-            <section>
-                <div class="section-heading">
-                    <div>
-                        <h2>Menu Layanan Pembimbing</h2>
-                        <p>Akses cepat ke seluruh fitur pengelolaan bimbingan Kuliah Praktik.</p>
-                    </div>
-                </div>
-
-                <div class="service-grid">
-                    <a href="{{ route('dosen.students.index') }}" class="service-card blue searchable-card">
-                        <div class="service-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="9" cy="7" r="4"></circle>
-                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                            </svg>
-                        </div>
-                        <h3>Mahasiswa Bimbingan</h3>
-                        <p>Lihat daftar mahasiswa, profil instansi tempat KP, dan rincian progres bimbingan.</p>
-                        <span class="service-arrow">→</span>
-                    </a>
-
-                    <a href="{{ route('dosen.logs.index') }}" class="service-card yellow searchable-card">
-                        <div class="service-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-                                <path d="M9 14l2 2 4-4"></path>
-                            </svg>
-                        </div>
-                        <h3>Pemeriksaan Logbook</h3>
-                        <p>Pantau logbook harian, berikan persetujuan, atau minta revisi disertai catatan dosen.</p>
-                        <span class="service-arrow">→</span>
-                    </a>
-
-                    <a href="{{ route('dosen.reports.index') }}" class="service-card red searchable-card">
-                        <div class="service-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                <polyline points="14 2 14 8 20 8"></polyline>
-                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                <line x1="16" y1="17" x2="8" y2="17"></line>
-                                <polyline points="10 9 9 9 8 9"></polyline>
-                            </svg>
-                        </div>
-                        <h3>Laporan Akhir KP</h3>
-                        <p>Periksa draf laporan akhir, beri feedback revisi, dan berikan persetujuan laporan.</p>
-                        <span class="service-arrow">→</span>
-                    </a>
-
-                    <a href="{{ route('dosen.sidang.index') }}" class="service-card green searchable-card">
-                        <div class="service-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
-                            </svg>
-                        </div>
-                        <h3>Sidang &amp; Penilaian</h3>
-                        <p>Lihat jadwal &amp; ruang sidang, berikan nilai akhir serta catatan evaluasi sidang KP.</p>
-                        <span class="service-arrow">→</span>
-                    </a>
                 </div>
             </section>
 
@@ -307,28 +171,54 @@
                     <span class="small-badge">{{ $stats['total_students'] }} Mahasiswa</span>
                 </div>
 
-                @if (array_sum($statusCounts) === 0)
+                @if ($rawTotalKp === 0)
                     <div class="empty-state">
                         <strong>Belum ada mahasiswa bimbingan</strong>
                         Admin jurusan akan menetapkan Anda sebagai pembimbing pada kelompok atau mahasiswa KP.
                     </div>
                 @else
-                    <div class="bar-list">
-                        @foreach ($statusLabel as $key => $label)
-                            @php $count = $statusCounts[$key] ?? 0; @endphp
-                            <div>
-                                <div class="bar-top">
-                                    <span>{{ $label }}</span>
-                                    <span>{{ $count }}</span>
-                                </div>
-                                <div class="bar-track">
-                                    <div
-                                        class="bar-fill {{ $key }}"
-                                        style="width: {{ round($count / $totalKp * 100) }}%"
-                                    ></div>
-                                </div>
+                    <div class="kp-donut-wrap" style="margin-bottom: 0;">
+                        <div class="kp-donut-svg-box">
+                            <svg class="kp-donut-svg" viewBox="0 0 108 108" aria-hidden="true">
+                                <circle cx="54" cy="54" r="42" fill="none" stroke="#e2e8f0" stroke-width="11"></circle>
+                                @foreach ($statusMeta as $key => $meta)
+                                    @php
+                                        $count = (int) ($statusCounts[$key] ?? 0);
+                                        $segmentLen = ($count / $totalKp) * $circumference;
+                                    @endphp
+                                    @if ($count > 0)
+                                        <circle
+                                            cx="54"
+                                            cy="54"
+                                            r="42"
+                                            fill="none"
+                                            stroke="{{ $meta['color'] }}"
+                                            stroke-width="11"
+                                            stroke-dasharray="{{ number_format($segmentLen, 2, '.', '') }} {{ number_format($circumference, 2, '.', '') }}"
+                                            stroke-dashoffset="-{{ number_format($donutOffset, 2, '.', '') }}"
+                                        ></circle>
+                                        @php $donutOffset += $segmentLen; @endphp
+                                    @endif
+                                @endforeach
+                            </svg>
+                            <div class="kp-donut-center">
+                                <span class="kp-donut-value">{{ $rawTotalKp }}</span>
+                                <span class="kp-donut-label">Mahasiswa</span>
                             </div>
-                        @endforeach
+                        </div>
+
+                        <div class="kp-donut-summary">
+                            @foreach ($statusMeta as $key => $meta)
+                                @php $count = (int) ($statusCounts[$key] ?? 0); @endphp
+                                <div class="kp-donut-summary-item">
+                                    <span class="kp-donut-dot-wrap">
+                                        <span class="kp-donut-dot" style="background: {{ $meta['color'] }};"></span>
+                                        <span>{{ $meta['label'] }}</span>
+                                    </span>
+                                    <strong>{{ $count }}</strong>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
             </section>
@@ -337,7 +227,7 @@
             <section class="panel">
                 <div class="panel-title">
                     <h2>Laporan Menunggu</h2>
-                    <a href="{{ route('dosen.reports.index') }}" class="text-link">Kelola →</a>
+                    <a href="{{ route('dosen.reports.index') }}" class="text-link">Kelola &gt;</a>
                 </div>
 
                 @forelse ($pendingReports as $report)
@@ -365,7 +255,7 @@
             <section class="panel">
                 <div class="panel-title">
                     <h2>Jadwal Sidang KP</h2>
-                    <a href="{{ route('dosen.sidang.index') }}" class="text-link">Lihat →</a>
+                    <a href="{{ route('dosen.sidang.index') }}" class="text-link">Lihat &gt;</a>
                 </div>
 
                 @forelse ($upcomingSidang as $sidang)
@@ -396,22 +286,6 @@
                         Sidang mahasiswa bimbingan yang dijadwalkan admin akan tampil di sini.
                     </div>
                 @endforelse
-            </section>
-
-            <!-- PANDUAN CEPAT DOSEN -->
-            <section class="panel" style="background: linear-gradient(145deg, #f8fbff, #eef5ff); border-color: #d4e5f9;">
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                    <span style="font-size: 18px;">💡</span>
-                    <strong style="color: var(--blue-dark); font-size: 12px;">Tips Pembimbingan KP</strong>
-                </div>
-                <p style="color: #556c8c; font-size: 11px; line-height: 1.7;">
-                    Pastikan mahasiswa mengisi logbook secara berkala setiap minggu. Berkas laporan akhir sebaiknya disetujui minimal 3 hari sebelum pelaksanaan sidang KP.
-                </p>
-                <div style="margin-top: 12px;">
-                    <a href="{{ route('dosen.logs.index') }}" class="btn btn-outline btn-full btn-sm" style="background: #fff;">
-                        Cek Logbook Terbaru →
-                    </a>
-                </div>
             </section>
 
         </aside>

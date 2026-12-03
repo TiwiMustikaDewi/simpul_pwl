@@ -4,13 +4,18 @@
 
 @section('content')
 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
-    <div>
-        <h2 style="font-size: 22px; font-weight: 700; color: var(--text-main); margin: 0; line-height: 1.3;">
-            Ulasan Pengalaman Alumni Kuliah Praktik
-        </h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
-            Eksplorasi pengalaman nyata, proses seleksi, dan keterampilan yang diasah oleh rekan mahasiswa dan alumni terdahulu di berbagai instansi mitra.
-        </p>
+    <div class="student-page-header-inline" style="flex: 1; min-width: 240px;">
+        <a href="{{ route('mahasiswa.dashboard') }}" class="student-back-button" aria-label="Kembali ke Dashboard">
+            <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
+        </a>
+        <div>
+            <h2 style="font-size: 22px; font-weight: 700; color: var(--text-main); margin: 0; line-height: 1.3;">
+                Ulasan Pengalaman Alumni Kuliah Praktik
+            </h2>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
+                Eksplorasi pengalaman nyata, proses seleksi, dan keterampilan yang diasah oleh rekan mahasiswa dan alumni terdahulu di berbagai instansi mitra.
+            </p>
+        </div>
     </div>
 
     @if ($completedInternship)

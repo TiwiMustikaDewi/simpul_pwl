@@ -57,6 +57,33 @@
             <span class="small-badge">{{ $logs->count() }} aktivitas</span>
         </div>
 
+        @if ($logs->isNotEmpty())
+            @php
+                $detailTotal = $logs->count();
+                $detailApproved = $logs->where('status', 'approved')->count();
+                $detailSubmitted = $logs->where('status', 'submitted')->count();
+                $detailRevision = $logs->where('status', 'revision')->count();
+                $detailPct = (int) round(($detailApproved / $detailTotal) * 100);
+            @endphp
+            <div style="margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #fbfdff;">
+                <div class="logbook-chart-meta" style="margin-bottom: 8px;">
+                    <span class="logbook-chart-student">Progress Logbook Mahasiswa</span>
+                    <span class="logbook-chart-stats">{{ $detailApproved }}/{{ $detailTotal }} disetujui ({{ $detailPct }}%)</span>
+                </div>
+                <div class="logbook-chart-track" role="img" aria-label="Progress logbook: {{ $detailApproved }} disetujui dari {{ $detailTotal }}">
+                    @if ($detailApproved > 0)
+                        <div class="logbook-chart-seg approved" style="width: {{ round(($detailApproved / $detailTotal) * 100, 2) }}%;"></div>
+                    @endif
+                    @if ($detailSubmitted > 0)
+                        <div class="logbook-chart-seg submitted" style="width: {{ round(($detailSubmitted / $detailTotal) * 100, 2) }}%;"></div>
+                    @endif
+                    @if ($detailRevision > 0)
+                        <div class="logbook-chart-seg revision" style="width: {{ round(($detailRevision / $detailTotal) * 100, 2) }}%;"></div>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         @forelse ($logs as $log)
             <article class="workflow-card">
                 <div class="workflow-card-heading">

@@ -14,16 +14,57 @@
         </div>
     </div>
 
+    <form method="GET" action="{{ route('admin.pengguna.index') }}" class="filter-bar" style="justify-content: flex-start; gap: 10px; margin-bottom: 16px;">
+        <select name="role" class="form-control" style="width: auto; min-width: 145px;" aria-label="Filter Peran">
+            <option value="all" {{ ($roleFilter ?? 'all') === 'all' ? 'selected' : '' }}>Semua Peran</option>
+            <option value="student" {{ ($roleFilter ?? 'all') === 'student' ? 'selected' : '' }}>Mahasiswa</option>
+            <option value="supervisor" {{ ($roleFilter ?? 'all') === 'supervisor' ? 'selected' : '' }}>Dosen Pembimbing</option>
+        </select>
+
+        <select name="academic_year" class="form-control" style="width: auto; min-width: 145px;" aria-label="Filter Tahun Pelajaran KP">
+            <option value="all" {{ ($yearFilter ?? 'all') === 'all' ? 'selected' : '' }}>Semua Tahun KP</option>
+            @foreach (($academicYearOptions ?? []) as $yearOption)
+                <option value="{{ $yearOption }}" {{ ($yearFilter ?? 'all') === $yearOption ? 'selected' : '' }}>
+                    TA {{ $yearOption }}
+                </option>
+            @endforeach
+        </select>
+
+        <select name="kp_period" class="form-control" style="width: auto; min-width: 195px;" aria-label="Filter Periode Join KP">
+            <option value="all" {{ ($periodFilter ?? null) === null ? 'selected' : '' }}>Semua Periode KP</option>
+            @foreach (($periodOptions ?? []) as $periodNum => $periodText)
+                <option value="{{ $periodNum }}" {{ ($periodFilter ?? null) === (int) $periodNum ? 'selected' : '' }}>
+                    {{ $periodText }}
+                </option>
+            @endforeach
+        </select>
+
+        <input
+            type="text"
+            name="q"
+            value="{{ $search ?? '' }}"
+            placeholder="Cari nama atau NPM/NIP..."
+            class="form-control"
+            style="width: auto; min-width: 210px; flex: 1 1 210px;"
+        >
+
+        <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
+
+        @if (($roleFilter ?? 'all') !== 'all' || ($yearFilter ?? 'all') !== 'all' || ($periodFilter ?? null) !== null || ! empty($search))
+            <a href="{{ route('admin.pengguna.index') }}" class="btn btn-outline btn-sm">Reset</a>
+        @endif
+    </form>
+
     <div class="workflow-table-wrap">
         <table class="workflow-table">
             <thead>
                 <tr>
+                    <th style="width: 48px;">No</th>
                     <th>Nama</th>
                     <th>Peran</th>
                     <th>NPM / NIP</th>
                     <th>Program Studi / Departemen</th>
                     <th>Status KP</th>
-                    <th>Email</th>
                     <th>Akun</th>
                     <th>Aksi</th>
                 </tr>
@@ -31,6 +72,7 @@
             <tbody>
                 @forelse ($people as $person)
                     <tr>
+                        <td data-label="No">{{ $loop->iteration }}</td>
                         <td data-label="Nama">{{ $person->name }}</td>
                         <td data-label="Peran">{{ $person->role === 'student' ? 'Mahasiswa' : 'Dosen Pembimbing' }}</td>
                         <td data-label="NPM / NIP">{{ $person->student?->npm ?? $person->supervisor?->nip ?? '—' }}</td>
@@ -44,7 +86,6 @@
                                 —
                             @endif
                         </td>
-                        <td data-label="Email">{{ $person->email }}</td>
                         <td data-label="Akun">
                             <span class="status-pill {{ $person->is_active ? 'approved' : 'rejected' }}">
                                 {{ $person->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -60,30 +101,12 @@
                                 >
                                     <iconify-icon icon="lucide:pencil" width="16" height="16" aria-hidden="true"></iconify-icon>
                                 </a>
-                                @if ($person->is_active)
-                                    <form
-                                        action="{{ route('admin.pengguna.destroy', $person) }}"
-                                        method="POST"
-                                        onsubmit="return confirm('Nonaktifkan akun ini? Riwayat KP tetap tersimpan.')"
-                                    >
-                                        @csrf
-                                        @method('DELETE')
-                                        <button
-                                            type="submit"
-                                            class="btn btn-outline btn-sm people-disable-button"
-                                            aria-label="Nonaktifkan akun {{ $person->name }}"
-                                            title="Nonaktifkan akun"
-                                        >
-                                            <iconify-icon icon="lucide:user-round-x" width="16" height="16" aria-hidden="true"></iconify-icon>
-                                        </button>
-                                    </form>
-                                @endif
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="table-empty">Belum ada data mahasiswa atau dosen.</td>
+                        <td colspan="8" class="table-empty">Belum ada data mahasiswa atau dosen yang sesuai dengan filter.</td>
                     </tr>
                 @endforelse
             </tbody>

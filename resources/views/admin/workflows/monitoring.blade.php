@@ -1,7 +1,61 @@
+@include('partials.monthly-logbook-chart', [
+    'monthlyLogTrend' => $monthlyLogTrend,
+    'logSummary' => $logSummary,
+    'chartId' => 'adminMonitoringTrend',
+    'chartWide' => true,
+    'chartTitle' => 'Grafik Aktivitas Logbook Mahasiswa (6 Bulan)',
+    'chartSubtitle' => 'Ringkasan aktivitas logbook bulanan seluruh mahasiswa pada periode yang dipilih.',
+    'extraSummaryPill' => [
+        'label' => 'Mahasiswa Aktif Terdaftar',
+        'value' => number_format($activeStudentCount ?? 0).' orang',
+    ],
+])
+
 <section class="panel workflow-panel">
     <div class="panel-title">
         <h2>Pelaksanaan KP mahasiswa</h2>
         <span class="small-badge">{{ $internships->count() }} KP</span>
+    </div>
+
+    <div class="filter-bar" style="margin-bottom: 14px;">
+        <div class="filter-group">
+            <a href="{{ route('admin.monitoring.index', ['classification' => 'all', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'all' ? 'active' : '' }}">
+                Semua <span class="filter-count">{{ $classificationCounts['all'] ?? $internships->count() }}</span>
+            </a>
+            <a href="{{ route('admin.monitoring.index', ['classification' => 'applying', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'applying' ? 'active' : '' }}">
+                Mengajukan KP <span class="filter-count">{{ $classificationCounts['applying'] ?? 0 }}</span>
+            </a>
+            <a href="{{ route('admin.monitoring.index', ['classification' => 'in_progress', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'in_progress' ? 'active' : '' }}">
+                Sedang Berjalan <span class="filter-count">{{ $classificationCounts['in_progress'] ?? 0 }}</span>
+            </a>
+            <a href="{{ route('admin.monitoring.index', ['classification' => 'completed', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'completed' ? 'active' : '' }}">
+                Selesai <span class="filter-count">{{ $classificationCounts['completed'] ?? 0 }}</span>
+            </a>
+        </div>
+
+        <form method="GET" action="{{ route('admin.monitoring.index') }}" class="dosen-filter-form" style="justify-content: flex-start; gap: 10px;">
+            <input type="hidden" name="classification" value="{{ $classificationFilter ?? 'all' }}">
+            <select name="academic_year" class="form-control" style="width: auto; min-width: 150px;" aria-label="Filter Tahun Pelajaran">
+                <option value="all" {{ ($yearFilter ?? 'all') === 'all' ? 'selected' : '' }}>Semua Tahun</option>
+                @foreach (($academicYearOptions ?? []) as $yearOption)
+                    <option value="{{ $yearOption }}" {{ ($yearFilter ?? 'all') === $yearOption ? 'selected' : '' }}>
+                        TA {{ $yearOption }}
+                    </option>
+                @endforeach
+            </select>
+            <select name="kp_period" class="form-control" style="width: auto; min-width: 195px;" aria-label="Filter Periode KP">
+                <option value="all" {{ ($periodFilter ?? null) === null ? 'selected' : '' }}>Semua Periode</option>
+                @foreach (($periodOptions ?? []) as $periodNum => $periodText)
+                    <option value="{{ $periodNum }}" {{ ($periodFilter ?? null) === (int) $periodNum ? 'selected' : '' }}>
+                        {{ $periodText }}
+                    </option>
+                @endforeach
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
+            @if (($classificationFilter ?? 'all') !== 'all' || ($yearFilter ?? 'all') !== 'all' || ($periodFilter ?? null) !== null)
+                <a href="{{ route('admin.monitoring.index') }}" class="btn btn-outline btn-sm">Reset</a>
+            @endif
+        </form>
     </div>
     <div class="workflow-table-wrap">
         <table class="workflow-table">
@@ -25,9 +79,19 @@
                             <small>{{ $internship->npm }} · {{ $internship->title }}</small>
                         </td>
                         <td data-label="Perusahaan">{{ $internship->company_name }}</td>
-                        <td data-label="Periode">{{ $internship->start_date }} – {{ $internship->end_date }}</td>
+                        <td data-label="Periode">
+                            {{ \App\Support\KpPeriod::formatLabel($internship->academic_year ?? null, isset($internship->kp_period) ? (int) $internship->kp_period : null, $internship->start_date) }}
+                            <small>{{ $internship->start_date }} – {{ $internship->end_date }}</small>
+                        </td>
                         <td data-label="Pembimbing">{{ $internship->supervisor_name ?? 'Belum ditetapkan' }}</td>
-                        <td data-label="Status"><span class="status-pill {{ $internship->status }}">{{ str_replace('_', ' ', ucfirst($internship->status)) }}</span></td>
+                        <td data-label="Status">
+                            <span class="status-pill {{ $internship->classification['pill_class'] ?? $internship->status }}">
+                                {{ $internship->classification['label'] ?? str_replace('_', ' ', ucfirst($internship->status)) }}
+                            </span>
+                            @if (isset($internship->classification['detail_label']))
+                                <small>{{ $internship->classification['detail_label'] }}</small>
+                            @endif
+                        </td>
                         <td data-label="Logbook">
                             <strong>{{ $internship->log_count }} aktivitas</strong>
                             @if ($internship->log_count > 0)

@@ -21,11 +21,16 @@
 @endpush
 
 @section('content')
-<div style="margin-bottom: 24px;">
-    <h2 style="font-size: clamp(19px, 4.5vw, 22px); font-weight: 700; color: var(--text);">Logbook Kegiatan Harian Kuliah Praktik</h2>
-    <p style="font-size: 13px; color: var(--muted); margin-top: 4px;">
-        Catat seluruh aktivitas pekerjaan harian selama pelaksanaan KP untuk ditinjau dan divalidasi oleh Dosen Pembimbing.
-    </p>
+<div class="student-page-header-inline" style="margin-bottom: 24px;">
+    <a href="{{ route('mahasiswa.dashboard') }}" class="student-back-button" aria-label="Kembali ke Dashboard">
+        <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
+    </a>
+    <div>
+        <h2 style="font-size: clamp(19px, 4.5vw, 22px); font-weight: 700; color: var(--text); margin: 0; line-height: 1.3;">Logbook Kegiatan Harian Kuliah Praktik</h2>
+        <p style="font-size: 13px; color: var(--muted); margin-top: 4px; margin-bottom: 0;">
+            Catat seluruh aktivitas pekerjaan harian selama pelaksanaan KP untuk ditinjau dan divalidasi oleh Dosen Pembimbing.
+        </p>
+    </div>
 </div>
 
 @if (! $internship)
@@ -84,7 +89,7 @@
             <div class="logbook-input-grid">
                 <div>
                     <label for="date" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Hari &amp; Tanggal <span style="color: red;">*</span>
+                        Hari &amp; Tanggal <span style="color: #ef4444; font-weight: 700;">*</span>
                     </label>
                     <input
                         type="date"
@@ -98,7 +103,7 @@
 
                 <div>
                     <label for="activity" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Ringkasan Kegiatan / Judul Aktivitas <span style="color: red;">*</span>
+                        Ringkasan Kegiatan / Judul Aktivitas <span style="color: #ef4444; font-weight: 700;">*</span>
                     </label>
                     <input
                         type="text"
@@ -115,7 +120,7 @@
             <div class="logbook-input-grid">
                 <div>
                     <label for="start_time" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Jam Mulai (WIB) <span style="color: red;">*</span>
+                        Jam Mulai (WIB) <span style="color: #ef4444; font-weight: 700;">*</span>
                     </label>
                     <input
                         type="time"
@@ -129,7 +134,7 @@
 
                 <div>
                     <label for="end_time" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Jam Selesai (WIB) <span style="color: red;">*</span>
+                        Jam Selesai (WIB) <span style="color: #ef4444; font-weight: 700;">*</span>
                     </label>
                     <input
                         type="time"
@@ -144,7 +149,7 @@
 
             <div style="margin-bottom: 16px;">
                 <label for="description" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                    Deskripsi Aktivitas <span style="color: red;">*</span>
+                    Deskripsi Aktivitas <span style="color: #ef4444; font-weight: 700;">*</span>
                 </label>
                 <textarea
                     name="description"
@@ -159,7 +164,7 @@
 
             <div style="margin-bottom: 16px;">
                 <label for="output" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                    Output / Hasil yang Dicapai <span style="color: red;">*</span>
+                    Output / Hasil yang Dicapai <span style="color: #ef4444; font-weight: 700;">*</span>
                 </label>
                 <textarea
                     name="output"
@@ -205,7 +210,7 @@
             <div class="logbook-input-grid">
                 <div>
                     <label for="documentation_file" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Dokumentasi / Paraf <span style="color: red;">*</span>
+                        Dokumentasi / Paraf <span style="color: #ef4444; font-weight: 700;">*</span>
                     </label>
                     <input
                         type="file"

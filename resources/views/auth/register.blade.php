@@ -8,311 +8,1139 @@
     <!-- Google Font: Poppins -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 
     <style>
-        :root { --ink-headline: #091e3a; --ink-body: #1e293b; --ink-subtext: #475569; --ink-muted: #64748b; --sky-dark: #1d4ed8; --sky-primary: #2563eb; --sky-vibrant: #3b82f6; --border-soft: #e2e8f0; }
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px 14px; overflow-x: hidden; font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--ink-body); background: linear-gradient(180deg, #1d4ed8 0%, #2563eb 20%, #3b82f6 42%, #60a5fa 65%, #93c5fd 82%, #dbeafe 93%, #fff 100%); background-attachment: fixed; -webkit-font-smoothing: antialiased; }
-        body::before, body::after { content: ''; position: fixed; inset: -20%; z-index: 0; pointer-events: none; filter: blur(48px); background: radial-gradient(ellipse at 35% 30%, rgba(255,255,255,.3), transparent 60%); animation: ambient 16s ease-in-out infinite alternate; }
-        body::after { background: radial-gradient(ellipse at 70% 60%, rgba(147,197,253,.35), transparent 58%); animation-duration: 20s; }
-        @keyframes ambient { to { transform: translate(30px, 24px) scale(1.06); } }
-        a { color: var(--sky-primary); text-decoration: none; }
-        .login-stage-container { position: relative; z-index: 1; width: min(1050px, 100%); margin: auto; }
-        .dual-pane-card { display: grid; grid-template-columns: 1.05fr .95fr; gap: 16px; padding: 16px; border: 1px solid rgba(255,255,255,.85); border-radius: 28px; background: #fff; box-shadow: 0 25px 60px -12px rgba(37,99,235,.22); }
-        .showcase-pane { position: relative; min-height: 600px; padding: 38px 40px 34px; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; color: #fff; background: linear-gradient(150deg,#091e3a 0%,#1d4ed8 45%,#2563eb 80%,#3b82f6 100%); }
-        .showcase-glow { position: absolute; top: 15%; right: -15%; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle,rgba(96,165,250,.5),transparent 70%); filter: blur(30px); }
-        .showcase-back-bar, .showcase-bottom-block { position: relative; z-index: 1; }
-        .showcase-back-btn { color: rgba(255,255,255,.88); font-size: 13px; font-weight: 600; }
-        .showcase-visual-hub { position: relative; z-index: 1; height: 225px; display: flex; align-items: center; justify-content: center; }
-        .ui-float-card-chart, .ui-float-card-pie, .ui-pill-badge { position: absolute; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.14); backdrop-filter: blur(12px); box-shadow: 0 14px 28px rgba(0,20,60,.2); }
-        .ui-float-card-chart { top: 12%; left: 0; width: 60%; padding: 14px; border-radius: 14px; }
-        .chart-header, .pie-label { color: #dbeafe; font-size: 11px; font-weight: 600; }
-        .chart-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
-        .chart-dot, .badge-pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; }
-        .chart-svg { width: 100%; height: 52px; }
-        .ui-float-card-pie { right: 0; bottom: 8%; width: 120px; padding: 14px; border-radius: 15px; text-align: center; }
-        .pie-ring-wrap { position: relative; width: 58px; height: 58px; margin: 0 auto 6px; }
-        .pie-ring-svg { width: 58px; height: 58px; transform: rotate(-90deg); }
-        .pie-ring-bg, .pie-ring-fill { fill: none; stroke-width: 5; }
-        .pie-ring-bg { stroke: rgba(255,255,255,.2); }
-        .pie-ring-fill { stroke: #38bdf8; stroke-linecap: round; stroke-dasharray: 175; stroke-dashoffset: 44; }
-        .pie-center-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
-        .ui-pill-badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 20px; font-size: 10px; font-weight: 600; }
-        .pill-badge-top { top: 2%; right: 4%; }
-        .pill-badge-bot { bottom: 0; left: 4%; }
-        .badge-pulse-dot { background: #10b981; }
-        .showcase-headline { margin-bottom: 9px; font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -.4px; }
-        .showcase-desc { margin-bottom: 15px; color: #e0f2fe; font-size: 12px; line-height: 1.65; }
-        .carousel-dot { display: inline-block; width: 5px; height: 4px; margin-right: 4px; border-radius: 4px; background: rgba(255,255,255,.4); }
-        .carousel-dot.active { width: 20px; background: #fff; }
-        .form-pane { min-width: 0; padding: 30px 42px 26px; border-radius: 22px; display: flex; flex-direction: column; justify-content: center; }
-        .back-link { align-self: flex-start; margin-bottom: 14px; font-size: 11px; }
-        .form-header-block { margin-bottom: 18px; text-align: center; }
-        .form-headline { margin-bottom: 4px; color: var(--ink-headline); font-size: 23px; font-weight: 700; line-height: 1.2; letter-spacing: -.3px; }
-        .form-subtitle { color: var(--ink-muted); font-size: 12px; line-height: 1.5; }
-        .alert-error { margin-bottom: 12px; padding: 9px 12px; border: 1px solid #fecaca; border-radius: 9px; background: #fef2f2; color: #b91c1c; font-size: 11px; line-height: 1.5; }
-        .role-section { margin-bottom: 12px; }
-        .role-title, .field label { display: block; margin-bottom: 5px; color: var(--ink-body); font-size: 11.5px; font-weight: 600; }
-        .role-card { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 7px; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; cursor: pointer; }
-        .role-card.active { border-color: var(--sky-primary); background: #f4f8ff; }
-        .role-card input { margin-top: 3px; accent-color: var(--sky-primary); }
-        .role-name { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 700; }
-        .role-description { display: block; color: var(--ink-subtext); font-size: 10px; line-height: 1.45; }
-        .role-notice { margin-top: 8px; padding: 9px 10px; border: 1px solid #bfdbfe; border-radius: 9px; background: #eff6ff; color: #536b8b; font-size: 10px; line-height: 1.5; }
-        .field { margin-bottom: 13px; }
-        .field input, .field select { width: 100%; height: 44px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; background: #f8fafc; color: var(--ink-headline); font: 13px inherit; font-family: inherit; font-size: 13px; transition: .2s; }
-        .field input:focus, .field select:focus { border-color: var(--sky-primary); background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
-        .field input::placeholder { color: #94a3b8; }
-        .field select:disabled { background: #f3f6fa; color: #94a3b8; cursor: not-allowed; }
-        .field-hint, .field-error { display: block; margin-top: 5px; font-size: 10px; }
-        .field-hint { color: var(--ink-muted); }
-        .field-error { color: #b91c1c; }
-        .client-error { display: block; margin-top: 5px; color: #b91c1c; font-size: 10px; }
-        .copyright { display: none; }
-        .step-indicator { margin: 0 0 15px; }
-        .step-topline { display: flex; justify-content: space-between; margin-bottom: 7px; color: var(--ink-muted); font-size: 10px; }
-        .progress-track { height: 5px; overflow: hidden; border-radius: 5px; background: #e2e8f0; }
-        .progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#1d4ed8,#3b82f6); transition: width .35s ease; }
-        .form-step { display: none; animation: stepIn .28s ease both; }
-        .form-step.active { display: block; }
-        @keyframes stepIn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
-        .step-actions { display: flex; gap: 10px; margin-top: 5px; }
-        .step-btn { min-height: 46px; padding: 0 18px; border: 0; border-radius: 11px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-        .step-btn.next, .step-btn.submit { flex: 1; background: linear-gradient(135deg,#1d4ed8,#3b82f6); color: #fff; box-shadow: 0 8px 24px rgba(37,99,235,.3); }
-        .step-btn.previous { border: 1px solid #cbd5e1; background: #fff; color: #475569; }
-        .form-signup-prompt { margin-top: 13px; text-align: center; color: var(--ink-muted); font-size: 11px; }
-        .form-signup-prompt a { color: var(--sky-primary); font-weight: 600; }
-        @media (max-width: 900px) { body { align-items: flex-start; padding: 14px 12px; } .login-stage-container { max-width: 540px; } .dual-pane-card { grid-template-columns: 1fr; padding: 12px; gap: 12px; border-radius: 24px; } .showcase-pane { min-height: 300px; padding: 20px 22px; border-radius: 18px; } .showcase-visual-hub { height: 145px; margin: 8px 0; } .showcase-bottom-block { display: block; } .showcase-headline { font-size: 19px; } .form-pane { padding: 24px 28px 22px; border-radius: 18px; } }
-        @media (max-width: 480px) { body { padding: 8px; } .dual-pane-card { padding: 8px; border-radius: 20px; } .showcase-pane { min-height: 245px; padding: 16px; } .showcase-visual-hub { height: 125px; } .ui-float-card-chart { width: 58%; } .ui-float-card-pie { width: 105px; padding: 10px; } .form-pane { padding: 20px 14px 18px; } .form-headline { font-size: 20px; } .step-btn { padding: 0 13px; } }
+        /* ═══════════════════════════════════════════════════════════════
+           DESIGN TOKENS: Identik dengan halaman Masuk (login.blade.php)
+        ═══════════════════════════════════════════════════════════════ */
+        :root {
+            --ink-headline:       #091e3a;
+            --ink-body:           #1e293b;
+            --ink-subtext:        #475569;
+            --ink-muted:          #64748b;
 
+            --sky-dark:           #1d4ed8;
+            --sky-primary:        #2563eb;
+            --sky-vibrant:        #3b82f6;
+            --sky-light:          #60a5fa;
+            --sky-pastel:         #93c5fd;
+            --sky-ice:            #bfdbfe;
+            --sky-powder:         #dbeafe;
+            --sky-ghost:          #f0f7ff;
+            --border-soft:        #e2e8f0;
+
+            --shadow-subtle:      0 4px 16px rgba(15, 23, 42, 0.04);
+            --shadow-card:        0 20px 48px -10px rgba(15, 23, 42, 0.14);
+            --shadow-float:       0 25px 60px -12px rgba(37, 99, 235, 0.22);
+            --shadow-btn:         0 8px 24px rgba(37, 99, 235, 0.35);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            min-height: 100vh;
+        }
+
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: var(--ink-body);
+            background: linear-gradient(180deg,
+                #1d4ed8 0%,
+                #2563eb 20%,
+                #3b82f6 42%,
+                #60a5fa 65%,
+                #93c5fd 82%,
+                #dbeafe 93%,
+                #ffffff 100%
+            );
+            background-attachment: fixed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 14px;
+            overflow-x: hidden;
+            position: relative;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Dynamic Flowing Ambient Waves ── */
+        .flowing-wave-1 {
+            position: fixed;
+            top: -25%;
+            left: -15%;
+            width: 130%;
+            height: 90%;
+            background: radial-gradient(ellipse 65% 50% at 35% 30%, rgba(255, 255, 255, 0.35) 0%, rgba(96, 165, 250, 0.3) 40%, transparent 75%);
+            filter: blur(48px);
+            pointer-events: none;
+            z-index: 0;
+            animation: flowMotion1 16s ease-in-out infinite alternate;
+        }
+
+        .flowing-wave-2 {
+            position: fixed;
+            top: -20%;
+            right: -20%;
+            width: 130%;
+            height: 90%;
+            background: radial-gradient(ellipse 60% 45% at 65% 35%, rgba(147, 197, 253, 0.4) 0%, rgba(37, 99, 235, 0.28) 45%, transparent 75%);
+            filter: blur(50px);
+            pointer-events: none;
+            z-index: 0;
+            animation: flowMotion2 18s ease-in-out infinite alternate;
+        }
+
+        .flowing-light-sweep {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(120deg,
+                transparent 15%,
+                rgba(255, 255, 255, 0.22) 45%,
+                rgba(191, 219, 254, 0.25) 55%,
+                transparent 80%
+            );
+            background-size: 250% 100%;
+            animation: sweepStream 12s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes flowMotion1 {
+            0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+            50% { transform: translate3d(70px, 30px, 0) scale(1.1) rotate(3deg); }
+            100% { transform: translate3d(-40px, 50px, 0) scale(0.96) rotate(-2deg); }
+        }
+
+        @keyframes flowMotion2 {
+            0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+            50% { transform: translate3d(-80px, 35px, 0) scale(1.12) rotate(-3deg); }
+            100% { transform: translate3d(50px, -20px, 0) scale(0.96) rotate(2deg); }
+        }
+
+        @keyframes sweepStream {
+            0% { background-position: 220% 0; opacity: 0.4; }
+            50% { opacity: 0.85; }
+            100% { background-position: -120% 0; opacity: 0.4; }
+        }
+
+        /* ── Main Dual-Pane Stage Container (Ukuran identik halaman login) ── */
+        .login-stage-container {
+            position: relative;
+            z-index: 10;
+            width: min(1050px, 92%);
+            margin: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dual-pane-card {
+            width: 100%;
+            min-height: 572px;
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: var(--shadow-float);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            overflow: hidden;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        /* ── LEFT PANE: SHOWCASE CARD ── */
+        .showcase-pane {
+            position: relative;
+            background: linear-gradient(150deg, #091e3a 0%, #1d4ed8 45%, #2563eb 80%, #3b82f6 100%) !important;
+            border-radius: 22px;
+            padding: 38px 40px 34px;
+            height: 100%;
+            min-height: 540px;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+        }
+
+        .showcase-glow {
+            position: absolute;
+            top: 20%;
+            right: -20%;
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(96, 165, 250, 0.45) 0%, transparent 70%);
+            filter: blur(40px);
+            pointer-events: none;
+        }
+
+        .showcase-back-bar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            z-index: 2;
+        }
+
+        .showcase-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0;
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all .2s ease;
+        }
+
+        .showcase-back-btn:hover {
+            color: #ffffff;
+            transform: translateX(-3px);
+        }
+
+        .showcase-back-btn svg {
+            transition: transform .2s ease;
+        }
+
+        .showcase-back-btn:hover svg {
+            transform: translateX(-2px);
+        }
+
+        .showcase-visual-hub {
+            position: relative;
+            z-index: 2;
+            margin: 20px 0;
+            height: 195px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ui-float-card-chart {
+            position: absolute;
+            left: 2%;
+            top: 6%;
+            width: 195px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            backdrop-filter: blur(14px);
+            box-shadow: 0 14px 28px rgba(0, 20, 60, 0.25);
+            animation: cardFloat1 5s ease-in-out infinite alternate;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #bae6fd;
+            margin-bottom: 6px;
+        }
+
+        .chart-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 8px #38bdf8;
+        }
+
+        .chart-svg {
+            width: 100%;
+            height: 44px;
+            overflow: visible;
+        }
+
+        .ui-float-card-pie {
+            position: absolute;
+            right: 4%;
+            bottom: 6%;
+            width: 140px;
+            padding: 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            backdrop-filter: blur(14px);
+            box-shadow: 0 16px 32px rgba(0, 20, 60, 0.3);
+            text-align: center;
+            animation: cardFloat2 5.6s ease-in-out infinite alternate;
+        }
+
+        .pie-ring-wrap {
+            position: relative;
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 5px;
+        }
+
+        .pie-ring-svg {
+            transform: rotate(-90deg);
+            width: 58px;
+            height: 58px;
+        }
+
+        .pie-ring-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.2);
+            stroke-width: 5;
+        }
+
+        .pie-ring-fill {
+            fill: none;
+            stroke: #38bdf8;
+            stroke-width: 5;
+            stroke-linecap: round;
+            stroke-dasharray: 175;
+            stroke-dashoffset: 44;
+        }
+
+        .pie-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .pie-label {
+            font-size: 10px;
+            font-weight: 500;
+            color: #e0f2fe;
+        }
+
+        .ui-pill-badge {
+            position: absolute;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(10px);
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(0, 20, 60, 0.2);
+        }
+
+        .pill-badge-top {
+            top: 0%;
+            right: 18%;
+            animation: cardFloat1 4.8s ease-in-out infinite alternate;
+        }
+
+        .pill-badge-bot {
+            bottom: 0%;
+            left: 12%;
+            animation: cardFloat2 6.2s ease-in-out infinite alternate;
+        }
+
+        .badge-pulse-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 6px #10b981;
+        }
+
+        @keyframes cardFloat1 {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-8px); }
+        }
+
+        @keyframes cardFloat2 {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(8px); }
+        }
+
+        .showcase-bottom-block {
+            z-index: 2;
+        }
+
+        .showcase-headline {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.4px;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+
+        .showcase-desc {
+            font-size: 12px;
+            font-weight: 400;
+            line-height: 1.6;
+            color: #e0f2fe;
+            margin-bottom: 14px;
+            opacity: 0.92;
+        }
+
+        .showcase-carousel-dots {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .carousel-dot {
+            height: 4px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.35);
+            transition: all .25s ease;
+        }
+
+        .carousel-dot.active {
+            width: 20px;
+            background: #ffffff;
+        }
+
+        .carousel-dot:not(.active) {
+            width: 5px;
+        }
+
+        /* ── RIGHT PANE: FORM PANEL (Balanced Height matching Login) ── */
+        .form-pane {
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 28px 42px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            min-width: 0;
+        }
+
+        .form-header-block {
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .form-headline {
+            font-size: 23px;
+            font-weight: 700;
+            color: var(--ink-headline);
+            line-height: 1.2;
+            letter-spacing: -0.3px;
+            margin-bottom: 4px;
+        }
+
+        .form-subtitle {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--ink-muted);
+            line-height: 1.45;
+        }
+
+        /* Step Progress Indicator */
+        .step-indicator {
+            margin-bottom: 14px;
+        }
+
+        .step-topline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--ink-muted);
+        }
+
+        .step-percent {
+            font-weight: 600;
+            color: var(--sky-primary);
+        }
+
+        .progress-track {
+            height: 4.5px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%);
+            transition: width .3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .form-step {
+            display: none;
+            min-height: 222px;
+            animation: stepIn .24s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .form-step.active {
+            display: block;
+        }
+
+        @keyframes stepIn {
+            from { opacity: 0; transform: translateX(8px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Alerts */
+        .alert-error {
+            padding: 9px 13px;
+            border-radius: 9px;
+            font-size: 11.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            line-height: 1.45;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        /* Form Inputs & Fields (Identik dengan Login) */
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink-body);
+            margin-bottom: 5px;
+        }
+
+        .required-star {
+            color: #ef4444;
+            font-weight: 700;
+            margin-left: 2px;
+        }
+
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-input {
+            width: 100%;
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #f8fafc;
+            color: var(--ink-headline);
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            transition: all .2s ease;
+        }
+
+        .form-input:focus {
+            background: #ffffff;
+            border-color: var(--sky-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .form-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .select-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-select {
+            width: 100%;
+            height: 44px;
+            padding: 0 42px 0 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #f8fafc;
+            color: var(--ink-headline);
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            cursor: pointer;
+            transition: all .2s ease;
+        }
+
+        .form-select:focus {
+            background: #ffffff;
+            border-color: var(--sky-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .form-select:disabled {
+            background: #f1f5f9;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        .select-chevron-icon {
+            position: absolute;
+            right: 16px;
+            pointer-events: none;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color .2s ease;
+        }
+
+        .select-wrap:hover .select-chevron-icon,
+        .form-select:focus ~ .select-chevron-icon {
+            color: var(--sky-primary);
+        }
+
+        .password-toggle-btn {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 4px;
+            display: grid;
+            place-items: center;
+            transition: color .2s ease;
+        }
+
+        .password-toggle-btn:hover {
+            color: var(--sky-primary);
+        }
+
+        .field-hint,
+        .field-error,
+        .client-error {
+            display: block;
+            margin-top: 4px;
+            font-size: 10.5px;
+            line-height: 1.4;
+        }
+
+        .field-hint {
+            color: var(--ink-muted);
+        }
+
+        .field-error,
+        .client-error {
+            color: #b91c1c;
+        }
+
+        /* Step Navigation Buttons */
+        .step-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn-prev-step {
+            height: 46px;
+            padding: 0 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 11px;
+            background: #ffffff;
+            color: #475569;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all .2s ease;
+        }
+
+        .btn-prev-step:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: var(--ink-headline);
+        }
+
+        .btn-prev-step[hidden],
+        .btn-submit-login[hidden] {
+            display: none;
+        }
+
+        .btn-submit-login {
+            flex: 1;
+            width: 100%;
+            height: 46px;
+            border: none;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow-btn);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: all .25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .btn-submit-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.42);
+        }
+
+        .btn-submit-login:active {
+            transform: translateY(0);
+        }
+
+        .form-signup-prompt {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        .form-signup-prompt a {
+            color: var(--sky-primary);
+            font-weight: 600;
+            text-decoration: none;
+            transition: color .2s ease;
+        }
+
+        .form-signup-prompt a:hover {
+            color: var(--sky-dark);
+            text-decoration: underline;
+        }
+
+        .form-legal-links {
+            margin-top: 14px;
+            padding-top: 10px;
+            border-top: 1px solid #f1f5f9;
+            text-align: center;
+            font-size: 10.5px;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .form-legal-links a {
+            color: #94a3b8;
+            text-decoration: none;
+            transition: color .2s ease;
+        }
+
+        .form-legal-links a:hover {
+            color: var(--sky-primary);
+        }
+
+        /* ── Responsive Rules (Identik dengan Login) ── */
+        @media (max-width: 900px) {
+            body {
+                padding: 16px 12px;
+                min-height: 100vh;
+                align-items: flex-start;
+            }
+
+            .login-stage-container {
+                width: 100%;
+                max-width: 480px;
+                margin: 10px auto;
+            }
+
+            .dual-pane-card {
+                grid-template-columns: 1fr;
+                min-height: auto;
+                padding: 12px;
+                gap: 12px;
+                border-radius: 24px;
+            }
+
+            .form-step {
+                min-height: auto;
+            }
+
+            .showcase-pane {
+                display: flex;
+                flex-direction: column;
+                padding: 18px 20px 16px;
+                height: auto;
+                min-height: auto;
+                border-radius: 18px;
+            }
+
+            .showcase-back-bar {
+                justify-content: flex-start;
+            }
+
+            .showcase-visual-hub {
+                height: 165px;
+                margin: 10px 0;
+                transform: scale(0.92);
+                transform-origin: center center;
+            }
+
+            .showcase-bottom-block {
+                display: none !important;
+            }
+
+            .form-pane {
+                padding: 24px 20px 20px;
+                border-radius: 18px;
+            }
+
+            .form-headline {
+                font-size: 20px;
+            }
+        }
+
+        @media (max-width: 440px) {
+            .showcase-visual-hub {
+                height: 150px;
+                transform: scale(0.82);
+            }
+
+            .showcase-pane {
+                padding: 16px 14px 14px;
+            }
+
+            .form-pane {
+                padding: 20px 16px 18px;
+            }
+        }
     </style>
 </head>
 
 <body>
+
+    <div class="flowing-wave-1"></div>
+    <div class="flowing-wave-2"></div>
+    <div class="flowing-light-sweep"></div>
+
     <main class="login-stage-container">
         <div class="dual-pane-card">
+
+            <!-- LEFT PANE: SHOWCASE CARD (Identik dengan Login) -->
             <section class="showcase-pane" aria-label="Informasi SIMPUL">
                 <div class="showcase-glow"></div>
-                <div class="showcase-back-bar"><a href="{{ url('/') }}" class="showcase-back-btn">&lt; Kembali</a></div>
+
+                <div class="showcase-back-bar">
+                    <a href="{{ route('login') }}" class="showcase-back-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                        <span>Kembali</span>
+                    </a>
+                </div>
+
                 <div class="showcase-visual-hub" aria-hidden="true">
-                    <div class="ui-pill-badge pill-badge-top"><span class="badge-pulse-dot"></span><span>Mulai Perjalanan KP</span></div>
-                    <div class="ui-float-card-chart"><div class="chart-header"><span>Aktivitas Mingguan</span><span class="chart-dot"></span></div><svg class="chart-svg" viewBox="0 0 160 48" fill="none"><path d="M0,38 Q30,12 60,26 T120,8 T160,22" stroke="#38bdf8" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="60" cy="26" r="3.5" fill="#fff" stroke="#38bdf8" stroke-width="2"/><circle cx="120" cy="8" r="3.5" fill="#fff" stroke="#38bdf8" stroke-width="2"/></svg></div>
-                    <div class="ui-float-card-pie"><div class="pie-ring-wrap"><svg class="pie-ring-svg" viewBox="0 0 64 64"><circle class="pie-ring-bg" cx="32" cy="32" r="26"/><circle class="pie-ring-fill" cx="32" cy="32" r="26"/></svg><span class="pie-center-text">75%</span></div><div class="pie-label">Progres KP</div></div>
-                    <div class="ui-pill-badge pill-badge-bot"><span>OK</span><span>Logbook Terpantau</span></div>
+                    <div class="ui-pill-badge pill-badge-top">
+                        <span class="badge-pulse-dot"></span>
+                        <span>Mulai Perjalanan KP</span>
+                    </div>
+
+                    <div class="ui-float-card-chart">
+                        <div class="chart-header">
+                            <span>Aktivitas Mingguan</span>
+                            <span class="chart-dot"></span>
+                        </div>
+                        <svg class="chart-svg" viewBox="0 0 160 48" fill="none">
+                            <path d="M0,38 Q30,12 60,26 T120,8 T160,22" stroke="#38bdf8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                            <circle cx="60" cy="26" r="3.5" fill="#ffffff" stroke="#38bdf8" stroke-width="2"/>
+                            <circle cx="120" cy="8" r="3.5" fill="#ffffff" stroke="#38bdf8" stroke-width="2"/>
+                        </svg>
+                    </div>
+
+                    <div class="ui-float-card-pie">
+                        <div class="pie-ring-wrap">
+                            <svg class="pie-ring-svg" viewBox="0 0 64 64">
+                                <circle class="pie-ring-bg" cx="32" cy="32" r="26"/>
+                                <circle class="pie-ring-fill" cx="32" cy="32" r="26"/>
+                            </svg>
+                            <span class="pie-center-text">75%</span>
+                        </div>
+                        <div class="pie-label">Progres KP</div>
+                    </div>
+
+                    <div class="ui-pill-badge pill-badge-bot">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Logbook Terpantau</span>
+                    </div>
                 </div>
-                <div class="showcase-bottom-block"><h2 class="showcase-headline">Bergabung dengan SIMPUL</h2><p class="showcase-desc">Mulai perjalanan Kuliah Praktikmu dengan lebih mudah. Daftarkan akun untuk mengakses layanan administrasi, pengajuan KP, pemantauan logbook, hingga proses penyelesaian Kuliah Praktik dalam satu platform.</p><div><span class="carousel-dot active"></span><span class="carousel-dot"></span><span class="carousel-dot"></span></div></div>
+
+                <div class="showcase-bottom-block">
+                    <h2 class="showcase-headline">
+                        Bergabung dengan SIMPUL.<br>Langkah Awal KP Terstruktur.
+                    </h2>
+                    <p class="showcase-desc">
+                        Daftarkan akun mahasiswa Anda untuk mengakses pengajuan instansi, bimbingan logbook secara terpantau, hingga proses sidang kelulusan KP.
+                    </p>
+
+                    <div class="showcase-carousel-dots">
+                        <span class="carousel-dot active"></span>
+                        <span class="carousel-dot"></span>
+                        <span class="carousel-dot"></span>
+                    </div>
+                </div>
             </section>
+
+            <!-- RIGHT PANE: MULTI-SECTION REGISTRATION FORM -->
             <section class="form-pane">
-
-            <a href="{{ route('login') }}" class="back-link">
-                ← Kembali ke login
-            </a>
-
-            <div class="form-header-block"><h1 class="form-headline">Buat Akun Baru</h1><p class="form-subtitle">Lengkapi informasi berikut untuk mendaftar ke SIMPUL</p></div>
-
-            @if ($errors->any())
-                <div class="alert-error">
-                    @foreach ($errors->all() as $error)
-                        <div>{{ $error }}</div>
-                    @endforeach
+                <div class="form-header-block">
+                    <h1 class="form-headline">Buat Akun Baru</h1>
+                    <p class="form-subtitle">Lengkapi data diri Anda secara bertahap untuk mendaftar</p>
                 </div>
-            @endif
 
-            <form method="POST" action="{{ route('register.process') }}" id="registerForm" novalidate>
-                @csrf
-                <div class="step-indicator" aria-live="polite"><div class="step-topline"><span id="stepLabel">Step 1 dari 3: Informasi Pengguna</span><span id="stepPercent">33%</span></div><div class="progress-track"><div class="progress-fill" id="progressFill" style="width: 33.333%"></div></div></div>
-                <div class="form-step active" data-step="0">
+                @if ($errors->any())
+                    <div class="alert-error" role="alert">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        <div>
+                            @foreach ($errors->all() as $error)
+                                <div>{{ $error }}</div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
 
-                <div class="role-section">
-                    <span class="role-title">Peran pengguna SIMPUL</span>
+                <form method="POST" action="{{ route('register.process') }}" id="registerForm" novalidate>
+                    @csrf
+                    <input type="hidden" name="role" value="student">
 
-                    <label class="role-card active">
-                        <input
-                            type="radio"
-                            name="role"
-                            value="student"
-                            checked
-                            required
-                        >
-                        <span>
-                            <span class="role-name">Mahasiswa</span>
-                            <span class="role-description">
-                                Mendaftar akun untuk mengajukan dan memantau KP.
-                            </span>
-                        </span>
-                    </label>
-
-                    <div class="role-card">
-                        <span>
-                            <span class="role-name">Admin Jurusan</span>
-                            <span class="role-description">
-                                Mengelola administrasi, verifikasi berkas,
-                                dan proses KP.
-                            </span>
-                        </span>
+                    <div class="step-indicator" aria-live="polite">
+                        <div class="step-topline">
+                            <span id="stepLabel">Bagian 1 dari 3: Identitas Mahasiswa</span>
+                            <span id="stepPercent" class="step-percent">33%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="progressFill" style="width: 33.333%"></div>
+                        </div>
                     </div>
 
-                    <div class="role-card">
-                        <span>
-                            <span class="role-name">Dosen Pembimbing</span>
-                            <span class="role-description">
-                                Memantau logbook, membimbing mahasiswa,
-                                dan memeriksa laporan KP.
-                            </span>
-                        </span>
+                    <!-- BAGIAN 1: IDENTITAS MAHASISWA -->
+                    <div class="form-step active" data-step="0">
+                        <div class="form-group">
+                            <label for="roleDisplay" class="form-label">Daftar sebagai</label>
+                            <div class="select-wrap">
+                                <select id="roleDisplay" class="form-select" disabled>
+                                    <option value="student" selected>Mahasiswa</option>
+                                </select>
+                                <span class="select-chevron-icon" aria-hidden="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="name" class="form-label">Nama Lengkap <span class="required-star" aria-hidden="true">*</span></label>
+                            <div class="input-wrap">
+                                <input
+                                    type="text"
+                                    id="name"
+                                    name="name"
+                                    class="form-input"
+                                    value="{{ old('name') }}"
+                                    placeholder="Masukkan nama lengkap"
+                                    autocomplete="name"
+                                    maxlength="255"
+                                    required
+                                    autofocus
+                                >
+                            </div>
+                            @error('name')<small class="field-error">{{ $message }}</small>@enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="npm" class="form-label">Nomor Pokok Mahasiswa (NPM) <span class="required-star" aria-hidden="true">*</span></label>
+                            <div class="input-wrap">
+                                <input
+                                    type="text"
+                                    id="npm"
+                                    name="npm"
+                                    class="form-input"
+                                    value="{{ old('npm') }}"
+                                    placeholder="Contoh: 2417051034"
+                                    maxlength="20"
+                                    required
+                                >
+                            </div>
+                            @error('npm')<small class="field-error">{{ $message }}</small>@enderror
+                        </div>
                     </div>
 
-                    <div class="role-notice">
-                        Pendaftaran mandiri saat ini tersedia untuk mahasiswa.
-                        Akun Admin Jurusan dan Dosen Pembimbing ditetapkan
-                        melalui pihak berwenang.
+                    <!-- BAGIAN 2: DATA AKADEMIK -->
+                    <div class="form-step" data-step="1">
+                        <div class="form-group">
+                            <label for="facultyDisplay" class="form-label">Fakultas</label>
+                            <div class="select-wrap">
+                                <select id="facultyDisplay" class="form-select" disabled aria-label="Fakultas">
+                                    <option value="Fakultas Matematika dan Ilmu Pengetahuan Alam" selected>Fakultas Matematika dan Ilmu Pengetahuan Alam</option>
+                                </select>
+                                <span class="select-chevron-icon" aria-hidden="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </span>
+                            </div>
+                            <input type="hidden" id="faculty" name="faculty" value="Fakultas Matematika dan Ilmu Pengetahuan Alam">
+                            @error('faculty')<small class="field-error">{{ $message }}</small>@enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="major" class="form-label">Program Studi <span class="required-star" aria-hidden="true">*</span></label>
+                            <div class="select-wrap">
+                                <select id="major" name="major" class="form-select" required>
+                                    <option value="">Pilih program studi FMIPA</option>
+                                </select>
+                                <span class="select-chevron-icon" aria-hidden="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </span>
+                            </div>
+                            @error('major')<small class="field-error">{{ $message }}</small>@enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone" class="form-label">Nomor Telepon / WhatsApp (Opsional)</label>
+                            <div class="input-wrap">
+                                <input
+                                    type="text"
+                                    id="phone"
+                                    name="phone"
+                                    class="form-input"
+                                    value="{{ old('phone') }}"
+                                    placeholder="Contoh: 081234567890"
+                                    autocomplete="tel"
+                                    maxlength="20"
+                                >
+                            </div>
+                            @error('phone')<small class="field-error">{{ $message }}</small>@enderror
+                        </div>
                     </div>
+
+                    <!-- BAGIAN 3: KREDENSIAL AKUN -->
+                    <div class="form-step" data-step="2">
+                        <div class="form-group">
+                            <label for="email" class="form-label">Email Address <span class="required-star" aria-hidden="true">*</span></label>
+                            <div class="input-wrap">
+                                <input
+                                    type="email"
+                                    id="email"
+                                    name="email"
+                                    class="form-input"
+                                    value="{{ old('email') }}"
+                                    placeholder="nama@email.com"
+                                    autocomplete="email"
+                                    maxlength="255"
+                                    required
+                                >
+                            </div>
+                            @error('email')<small class="field-error">{{ $message }}</small>@enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password" class="form-label">Password <span class="required-star" aria-hidden="true">*</span></label>
+                            <div class="input-wrap">
+                                <input
+                                    type="password"
+                                    id="password"
+                                    name="password"
+                                    class="form-input"
+                                    placeholder="Minimal 8 karakter"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    required
+                                >
+                                <button type="button" class="password-toggle-btn" data-toggle-password="password" aria-label="Tampilkan / Sembunyikan password">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </button>
+                            </div>
+                            @error('password')<small class="field-error">{{ $message }}</small>@enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password_confirmation" class="form-label">Konfirmasi Password <span class="required-star" aria-hidden="true">*</span></label>
+                            <div class="input-wrap">
+                                <input
+                                    type="password"
+                                    id="password_confirmation"
+                                    name="password_confirmation"
+                                    class="form-input"
+                                    placeholder="Masukkan ulang password"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    required
+                                >
+                                <button type="button" class="password-toggle-btn" data-toggle-password="password_confirmation" aria-label="Tampilkan / Sembunyikan konfirmasi password">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </button>
+                            </div>
+                            @error('password_confirmation')<small class="field-error">{{ $message }}</small>@enderror
+                            <small class="field-error" id="passwordMatchError" hidden>Konfirmasi password harus sama.</small>
+                        </div>
+                    </div>
+
+                    <div class="step-actions">
+                        <button type="button" class="btn-prev-step" id="previousStep" hidden>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                            <span>Sebelumnya</span>
+                        </button>
+                        <button type="button" class="btn-submit-login" id="nextStep">
+                            <span>Lanjut</span>
+                        </button>
+                        <button type="submit" class="btn-submit-login" id="submitRegistration" hidden>
+                            <span>Daftar Sekarang</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="form-signup-prompt">
+                    Sudah memiliki akun? <a href="{{ route('login') }}">Masuk di sini</a>
                 </div>
 
-                <!-- NAMA LENGKAP -->
-                <div class="field">
-                    <label for="name">Nama lengkap</label>
-                    <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        value="{{ old('name') }}"
-                        placeholder="Masukkan nama lengkap"
-                        autocomplete="name"
-                        maxlength="255"
-                        required
-                        autofocus
-                    >
-                    @error('name')<small class="field-error">{{ $message }}</small>@enderror
+                <div class="form-legal-links">
+                    <a href="#">Syarat &amp; Ketentuan</a>
+                    <span>&bull;</span>
+                    <a href="#">Kebijakan Privasi</a>
                 </div>
-
-                <!-- NPM -->
-                <div class="field">
-                    <label for="npm">Nomor Pokok Mahasiswa (NPM)</label>
-                    <input
-                        type="text"
-                        id="npm"
-                        name="npm"
-                        value="{{ old('npm') }}"
-                        placeholder="Masukkan NPM"
-                        maxlength="20"
-                        required
-                    >
-                    <small class="field-hint">
-                        Gunakan NPM sesuai identitas akademik kamu.
-                    </small>
-                    @error('npm')<small class="field-error">{{ $message }}</small>@enderror
-                </div>
-
-                </div>
-                <div class="form-step" data-step="1">
-                <!-- FAKULTAS -->
-                <div class="field">
-                    <label for="faculty">Fakultas</label>
-
-                    <select id="faculty" name="faculty" required>
-                        <option value="">Pilih fakultas</option>
-                    </select>
-                    @error('faculty')<small class="field-error">{{ $message }}</small>@enderror
-                </div>
-
-                <!-- PROGRAM STUDI -->
-                <div class="field">
-                    <label for="major">Program Studi</label>
-
-                    <select
-                        id="major"
-                        name="major"
-                        required
-                        disabled
-                    >
-                        <option value="">Pilih fakultas terlebih dahulu</option>
-                    </select>
-
-                    <small class="field-hint">
-                        Pilihan program studi akan menyesuaikan fakultas.
-                    </small>
-                    @error('major')<small class="field-error">{{ $message }}</small>@enderror
-                </div>
-
-                </div>
-                <div class="form-step" data-step="2">
-                <!-- EMAIL -->
-                <div class="field">
-                    <label for="email">Email</label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        value="{{ old('email') }}"
-                        placeholder="nama@email.com"
-                        autocomplete="email"
-                        maxlength="255"
-                        required
-                    >
-                    @error('email')<small class="field-error">{{ $message }}</small>@enderror
-                </div>
-
-                <!-- PASSWORD -->
-                <div class="field">
-                    <label for="password">Password</label>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Minimal 8 karakter"
-                        autocomplete="new-password"
-                        minlength="8"
-                        required
-                    >
-                    <small class="field-hint">
-                        Gunakan password minimal 8 karakter.
-                    </small>
-                    @error('password')<small class="field-error">{{ $message }}</small>@enderror
-                </div>
-
-                <!-- KONFIRMASI PASSWORD -->
-                <div class="field">
-                    <label for="password_confirmation">
-                        Konfirmasi password
-                    </label>
-                    <input
-                        type="password"
-                        id="password_confirmation"
-                        name="password_confirmation"
-                        placeholder="Masukkan ulang password"
-                        autocomplete="new-password"
-                        minlength="8"
-                        required
-                    >
-                    @error('password_confirmation')<small class="field-error">{{ $message }}</small>@enderror
-                    <small class="field-error" id="passwordMatchError" hidden>Konfirmasi password harus sama.</small>
-                </div>
-
-                </div>
-                <div class="step-actions"><button type="button" class="step-btn previous" id="previousStep" hidden>Previous</button><button type="button" class="step-btn next" id="nextStep">Next</button><button type="submit" class="step-btn submit" id="submitRegistration" hidden>Daftar Sekarang</button></div>
-                <button type="submit" class="submit-btn" id="legacySubmit" hidden>
-                    Daftar sebagai Mahasiswa →
-                </button>
-
-            </form>
-
-            <div class="form-signup-prompt">
-                Sudah memiliki akun? <a href="{{ route('login') }}">Masuk di sini</a>
-            </div>
-
             </section>
+
         </div>
     </main>
 
-    <footer class="copyright">
-        © {{ date('Y') }} SIMPUL · Universitas Lampung
-    </footer>
-
     <script>
         const formSteps = Array.from(document.querySelectorAll('.form-step'));
-        const stepNames = ['Informasi Pengguna', 'Informasi Akademik', 'Informasi Akun'];
+        const stepNames = ['Identitas Mahasiswa', 'Data Akademik', 'Kredensial Akun'];
+        const registerForm = document.getElementById('registerForm');
         const nextStepButton = document.getElementById('nextStep');
         const previousStepButton = document.getElementById('previousStep');
         const submitRegistrationButton = document.getElementById('submitRegistration');
@@ -321,31 +1149,34 @@
         const stepPercent = document.getElementById('stepPercent');
         const passwordConfirmation = document.getElementById('password_confirmation');
         const passwordMatchError = document.getElementById('passwordMatchError');
-        let currentStep = @if ($errors->has('email') || $errors->has('password')) 2 @elseif ($errors->has('faculty') || $errors->has('major')) 1 @else 0 @endif;
+        let currentStep = @if ($errors->has('email') || $errors->has('password') || $errors->has('password_confirmation')) 2 @elseif ($errors->has('faculty') || $errors->has('major') || $errors->has('phone')) 1 @else 0 @endif;
 
         function showStep(step) {
             currentStep = step;
-            formSteps.forEach(function(panel, index) {
+            formSteps.forEach(function (panel, index) {
                 panel.classList.toggle('active', index === step);
             });
             previousStepButton.hidden = step === 0;
             nextStepButton.hidden = step === formSteps.length - 1;
             submitRegistrationButton.hidden = step !== formSteps.length - 1;
-            stepLabel.textContent = `Step ${step + 1} dari ${formSteps.length}: ${stepNames[step]}`;
+            stepLabel.textContent = `Bagian ${step + 1} dari ${formSteps.length}: ${stepNames[step]}`;
             const progress = ((step + 1) / formSteps.length) * 100;
             progressFill.style.width = `${progress}%`;
             stepPercent.textContent = `${Math.round(progress)}%`;
         }
 
         function validateCurrentStep() {
-            const fields = Array.from(formSteps[currentStep].querySelectorAll('input[required], select[required]'));
-            formSteps[currentStep].querySelectorAll('.client-error').forEach(function(message) { message.remove(); });
-            const invalidField = fields.find(function(field) { return !field.checkValidity(); });
+            const stepPanel = formSteps[currentStep];
+            const fields = Array.from(stepPanel.querySelectorAll('input[required], select[required]'));
+            stepPanel.querySelectorAll('.client-error').forEach(function (message) { message.remove(); });
+
+            const invalidField = fields.find(function (field) { return !field.checkValidity(); });
             if (invalidField) {
                 const message = document.createElement('small');
                 message.className = 'client-error';
                 message.textContent = invalidField.validity.valueMissing ? 'Bagian ini wajib diisi.' : 'Masukkan format yang valid.';
-                invalidField.insertAdjacentElement('afterend', message);
+                const container = invalidField.closest('.input-wrap, .select-wrap') || invalidField;
+                container.insertAdjacentElement('afterend', message);
                 invalidField.reportValidity();
                 invalidField.focus();
                 return false;
@@ -353,254 +1184,84 @@
             return true;
         }
 
-        nextStepButton.addEventListener('click', function() {
-            if (validateCurrentStep()) { showStep(currentStep + 1); }
+        nextStepButton.addEventListener('click', function () {
+            if (validateCurrentStep()) {
+                showStep(currentStep + 1);
+            }
         });
-        previousStepButton.addEventListener('click', function() { showStep(currentStep - 1); });
-        document.getElementById('registerForm').addEventListener('submit', function(event) {
+
+        previousStepButton.addEventListener('click', function () {
+            showStep(currentStep - 1);
+        });
+
+        registerForm.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' && currentStep < formSteps.length - 1 && event.target.tagName !== 'BUTTON') {
+                event.preventDefault();
+                if (validateCurrentStep()) {
+                    showStep(currentStep + 1);
+                }
+            }
+        });
+
+        registerForm.addEventListener('submit', function (event) {
             const password = document.getElementById('password');
             if (!validateCurrentStep() || password.value !== passwordConfirmation.value) {
                 event.preventDefault();
                 passwordMatchError.hidden = password.value === passwordConfirmation.value;
-                if (password.value !== passwordConfirmation.value) { passwordConfirmation.focus(); }
+                if (password.value !== passwordConfirmation.value) {
+                    passwordConfirmation.focus();
+                }
             }
         });
-        passwordConfirmation.addEventListener('input', function() {
+
+        passwordConfirmation.addEventListener('input', function () {
             passwordMatchError.hidden = this.value === document.getElementById('password').value;
         });
+
+        document.querySelectorAll('[data-toggle-password]').forEach(function (toggleBtn) {
+            toggleBtn.addEventListener('click', function () {
+                const targetInput = document.getElementById(toggleBtn.dataset.togglePassword);
+                if (!targetInput) {
+                    return;
+                }
+                const isPassword = targetInput.getAttribute('type') === 'password';
+                targetInput.setAttribute('type', isPassword ? 'text' : 'password');
+                const svg = toggleBtn.querySelector('svg');
+                if (svg) {
+                    svg.innerHTML = isPassword
+                        ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+                        : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+                }
+            });
+        });
+
         showStep(currentStep);
 
-        // Daftar fakultas dan program studi Universitas Lampung.
-        // Nama program disertai jenjang agar program yang namanya sama
-        // tetapi berbeda jenjang tetap dapat dibedakan.
+        // Daftar program studi khusus FMIPA Universitas Lampung (jenjang D3 dan S1).
+        const fmipaPrograms = [
+            "D3 - Manajemen Informatika",
+            "S1 - Biologi",
+            "S1 - Biologi Terapan",
+            "S1 - Fisika",
+            "S1 - Ilmu Komputer",
+            "S1 - Ilmu Komputer PSDKU Way Kanan",
+            "S1 - Kimia",
+            "S1 - Matematika",
+            "S1 - Sistem Informasi"
+        ];
 
-        const studyPrograms = {
-            "Fakultas Ekonomi dan Bisnis": [
-                "D3 - Akuntansi",
-                "D3 - Akuntansi PSDKU Way Kanan",
-                "D3 - Keuangan dan Perbankan",
-                "D3 - Manajemen Pemasaran",
-                "D3 - Perbankan dan Keuangan PSDKU Lampung Tengah",
-                "D3 - Perpajakan",
-                "S1 - Akuntansi",
-                "S1 - Bisnis Digital",
-                "S1 - Ekonomi Pembangunan",
-                "S1 - Manajemen",
-                "S2 - Ilmu Akuntansi",
-                "S2 - Ilmu Ekonomi",
-                "S2 - Manajemen",
-                "S3 - Ilmu Akuntansi",
-                "S3 - Ilmu Ekonomi"
-            ],
-
-            "Fakultas Hukum": [
-                "S1 - Ilmu Hukum",
-                "S2 - Ilmu Hukum",
-                "S3 - Ilmu Hukum"
-            ],
-
-            "Fakultas Keguruan dan Ilmu Pendidikan": [
-                "S1 - Bimbingan dan Konseling",
-                "S1 - Pendidikan Bahasa dan Sastra Indonesia",
-                "S1 - Pendidikan Bahasa Inggris",
-                "S1 - Pendidikan Bahasa Lampung",
-                "S1 - Pendidikan Bahasa Perancis",
-                "S1 - Pendidikan Biologi",
-                "S1 - Pendidikan Ekonomi",
-                "S1 - Pendidikan Fisika",
-                "S1 - Pendidikan Geografi",
-                "S1 - Pendidikan Guru Pendidikan Anak Usia Dini",
-                "S1 - Pendidikan Guru Sekolah Dasar",
-                "S1 - Pendidikan Jasmani",
-                "S1 - Pendidikan Kimia",
-                "S1 - Pendidikan Matematika",
-                "S1 - Pendidikan Musik",
-                "S1 - Pendidikan Pancasila dan Kewarganegaraan",
-                "S1 - Pendidikan Sejarah",
-                "S1 - Pendidikan Tari",
-                "S1 - Pendidikan Teknologi Informasi",
-                "Profesi - Pendidikan Profesi Guru (PPG)",
-                "S2 - Administrasi Pendidikan",
-                "S2 - Keguruan Guru Sekolah Dasar",
-                "S2 - Pendidikan Bahasa dan Kebudayaan Lampung",
-                "S2 - Pendidikan Bahasa dan Sastra Indonesia",
-                "S2 - Pendidikan Bahasa Inggris",
-                "S2 - Pendidikan Fisika",
-                "S2 - Pendidikan Ilmu Pengetahuan Alam",
-                "S2 - Pendidikan Ilmu Pengetahuan Sosial",
-                "S2 - Pendidikan Matematika",
-                "S2 - Teknologi Pendidikan",
-                "S3 - Pendidikan"
-            ],
-
-            "Fakultas Pertanian": [
-                "D3 - Perkebunan",
-                "S1 - Agribisnis",
-                "S1 - Agronomi",
-                "S1 - Agroteknologi",
-                "S1 - Budidaya Perairan",
-                "S1 - Ilmu Kelautan",
-                "S1 - Ilmu Tanah",
-                "S1 - Kehutanan",
-                "S1 - Nutrisi dan Teknologi Pakan Ternak",
-                "S1 - Penyuluhan Pertanian",
-                "S1 - Peternakan",
-                "S1 - Proteksi Tanaman",
-                "S1 - Sumberdaya Akuatik",
-                "S1 - Teknik Pertanian",
-                "S1 - Teknologi Hasil Pertanian",
-                "S1 - Teknologi Industri Pertanian",
-                "S2 - Agribisnis",
-                "S2 - Agronomi",
-                "S2 - Kehutanan",
-                "S2 - Penyuluhan dan Komunikasi Pertanian",
-                "S2 - Teknologi Industri Pertanian",
-                "S3 - Ilmu Pertanian"
-            ],
-
-            "Fakultas Teknik": [
-                "D3 - Teknik Mesin",
-                "D3 - Teknik Sipil",
-                "D3 - Teknik Survey dan Pemetaan",
-                "D4 - Teknologi Rekayasa Otomotif",
-                "S1 - Arsitektur",
-                "S1 - Teknik Elektro",
-                "S1 - Teknik Geodesi",
-                "S1 - Teknik Geofisika",
-                "S1 - Teknik Geologi",
-                "S1 - Teknik Informatika",
-                "S1 - Teknik Kimia",
-                "S1 - Teknik Lingkungan",
-                "S1 - Teknik Mesin",
-                "S1 - Teknik Sipil",
-                "Profesi - Pendidikan Profesi Insinyur (PPI)",
-                "S2 - Teknik Elektro",
-                "S2 - Teknik Mesin",
-                "S2 - Teknik Sipil"
-            ],
-
-            "Fakultas Ilmu Sosial dan Ilmu Politik": [
-                "D3 - Administrasi Perkantoran",
-                "D3 - Hubungan Masyarakat",
-                "D3 - Perpustakaan",
-                "S1 - Hubungan Internasional",
-                "S1 - Ilmu Administrasi Bisnis",
-                "S1 - Ilmu Administrasi Negara",
-                "S1 - Ilmu Komunikasi",
-                "S1 - Ilmu Pemerintahan",
-                "S1 - Sosiologi",
-                "S2 - Ilmu Administrasi",
-                "S2 - Ilmu Komunikasi",
-                "S2 - Ilmu Pemerintahan",
-                "S3 - Studi Pembangunan"
-            ],
-
-            "Fakultas Matematika dan Ilmu Pengetahuan Alam": [
-                "D3 - Manajemen Informatika",
-                "S1 - Biologi",
-                "S1 - Biologi Terapan",
-                "S1 - Fisika",
-                "S1 - Ilmu Komputer",
-                "S1 - Ilmu Komputer PSDKU Way Kanan",
-                "S1 - Kimia",
-                "S1 - Matematika",
-                "S1 - Sistem Informasi",
-                "S2 - Biologi",
-                "S2 - Fisika",
-                "S2 - Ilmu Komputer",
-                "S2 - Kimia",
-                "S2 - Matematika",
-                "S3 - Matematika dan Ilmu Pengetahuan Alam"
-            ],
-
-            "Fakultas Kedokteran": [
-                "S1 - Farmasi",
-                "S1 - Gizi",
-                "S1 - Kedokteran",
-                "Profesi - Dokter",
-                "S2 - Kesehatan Masyarakat",
-                "Spesialis 1 - Pulmonologi dan Ilmu Kedokteran Respirasi"
-            ],
-
-            "Pascasarjana": [
-                "S2 - Ilmu Lingkungan",
-                "S2 - Ilmu Penyuluhan Pembangunan/Pemberdayaan Masyarakat",
-                "S2 - Manajemen Wilayah Pesisir dan Laut",
-                "S2 - Perencanaan Wilayah dan Kota",
-                "S3 - Ilmu Lingkungan"
-            ]
-        };
-
-        const facultySelect = document.getElementById('faculty');
         const majorSelect = document.getElementById('major');
-
-        const oldFaculty = @json(old('faculty'));
         const oldMajor = @json(old('major'));
 
-        // Mengisi pilihan fakultas.
-        Object.keys(studyPrograms).forEach(function(faculty) {
+        fmipaPrograms.forEach(function (program) {
             const option = document.createElement('option');
-
-            option.value = faculty;
-            option.textContent = faculty;
-
-            if (faculty === oldFaculty) {
+            option.value = program;
+            option.textContent = program;
+            if (program === oldMajor) {
                 option.selected = true;
             }
-
-            facultySelect.appendChild(option);
+            majorSelect.appendChild(option);
         });
-
-        // Mengisi program studi sesuai fakultas.
-        function updateMajor(selectedFaculty, selectedMajor = '') {
-            majorSelect.innerHTML = '';
-
-            if (!selectedFaculty || !studyPrograms[selectedFaculty]) {
-                majorSelect.disabled = true;
-
-                const option = document.createElement('option');
-                option.value = '';
-                option.textContent = 'Pilih fakultas terlebih dahulu';
-
-                majorSelect.appendChild(option);
-                return;
-            }
-
-            majorSelect.disabled = false;
-
-            const placeholder = document.createElement('option');
-            placeholder.value = '';
-            placeholder.textContent = 'Pilih program studi';
-            placeholder.selected = true;
-
-            majorSelect.appendChild(placeholder);
-
-            studyPrograms[selectedFaculty].forEach(function(program) {
-                const option = document.createElement('option');
-
-                option.value = program;
-                option.textContent = program;
-
-                if (program === selectedMajor) {
-                    option.selected = true;
-                }
-
-                majorSelect.appendChild(option);
-            });
-        }
-
-        // Ketika fakultas dipilih, program studi diperbarui.
-        facultySelect.addEventListener('change', function() {
-            updateMajor(this.value);
-        });
-
-        // Memulihkan pilihan jika validasi sebelumnya gagal.
-        if (oldFaculty) {
-            updateMajor(oldFaculty, oldMajor);
-        } else {
-            updateMajor('');
-        }
     </script>
-
 </body>
 </html>

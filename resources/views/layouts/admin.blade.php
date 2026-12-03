@@ -7,7 +7,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/simpul-admin.css') }}">
     <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
 
@@ -19,8 +19,13 @@
             vertical-align: -0.15em;
         }
 
-        body, button, input, select, textarea {
+        *, *::before, *::after {
+            box-sizing: border-box;
             font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        }
+
+        body {
+            -webkit-font-smoothing: antialiased;
         }
     </style>
     @stack('styles')
@@ -38,6 +43,7 @@
         ['Monitoring KP',          'tabler:heart-rate-monitor', 'admin.monitoring.index', 'admin.monitoring.*'],
         ['Sidang KP',              'lucide:calendar-clock', 'admin.sidang.index', 'admin.sidang.*'],
         ['Validasi Pengalaman',    'tabler:list-check', 'admin.experiences.index', 'admin.experiences.*'],
+        ['Profil Admin',           'lucide:user', 'admin.profile.index', 'admin.profile.*'],
     ];
 @endphp
 
@@ -80,13 +86,13 @@
                 @endif
             </a>
 
-            <div class="header-profile">
-                <div class="header-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+            <a href="{{ route('admin.profile.index') }}" class="header-profile" title="Buka Profil Admin" style="text-decoration: none; color: inherit;">
+                <div class="header-avatar">@if (auth()->user()->avatarUrl())<img src="{{ auth()->user()->avatarUrl() }}" alt="Foto profil {{ auth()->user()->name }}">@else{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}@endif</div>
                 <div class="header-profile-text">
                     <strong>{{ auth()->user()->name }}</strong>
                     <span>Admin Jurusan</span>
                 </div>
-            </div>
+            </a>
         </div>
     </header>
 
@@ -134,20 +140,10 @@
                 >
                     @csrf
                     <button type="submit" class="sidebar-logout-btn">
-                        <iconify-icon icon="lucide:log-out" width="20" height="20" aria-hidden="true"></iconify-icon>
+                        <iconify-icon icon="lucide:log-out" width="18" height="18" aria-hidden="true"></iconify-icon>
                         Logout
                     </button>
                 </form>
-
-                <div class="sidebar-profile" id="profil">
-                    <div class="avatar" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; border-radius: 50%;">
-                        {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                    </div>
-                    <div class="profile-info">
-                        <strong>{{ auth()->user()->name }}</strong>
-                        <span>Admin Jurusan</span>
-                    </div>
-                </div>
             </div>
         </aside>
 
@@ -168,25 +164,56 @@
     aria-hidden="true"
 >
     <div class="simpul-popup-card" data-tone="danger">
-        <div class="simpul-popup-accent"></div>
-        <div class="simpul-popup-icon" aria-hidden="true">
-            <iconify-icon icon="lucide:log-out" width="22" height="22" aria-hidden="true"></iconify-icon>
-        </div>
-        <span class="simpul-popup-badge">Sesi Akun</span>
-        <h2 class="simpul-popup-title" id="adminLogoutModalTitle">Konfirmasi Keluar Akun</h2>
-        <p class="simpul-popup-desc" id="adminLogoutModalDesc">
-            Apakah Anda yakin ingin keluar dari sistem SIMPUL? Anda harus login kembali untuk mengakses portal admin.
-        </p>
-        <div class="simpul-popup-actions is-split">
-            <button type="button" class="simpul-popup-btn simpul-popup-btn-cancel" id="cancelAdminLogout">
-                Batal
+        <div class="simpul-popup-header">
+            <div class="simpul-popup-icon" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </div>
+
+            <div class="simpul-popup-heading">
+                <h2 class="simpul-popup-title" id="adminLogoutModalTitle">Konfirmasi Keluar Akun</h2>
+                <p class="simpul-popup-subtitle">Tindakan ini mengakhiri sesi aktif Anda</p>
+            </div>
+
+            <button
+                type="button"
+                class="simpul-popup-close-x"
+                id="closeAdminLogoutX"
+                aria-label="Tutup konfirmasi keluar"
+            >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
             </button>
-            <form action="{{ route('logout') }}" method="POST" class="admin-logout-confirm-form">
-                @csrf
-                <button type="submit" class="simpul-popup-btn simpul-popup-btn-danger">
-                    Ya, Keluar Akun
+        </div>
+
+        <div class="simpul-popup-body">
+            <p class="simpul-popup-desc" id="adminLogoutModalDesc">
+                Apakah Anda yakin ingin keluar dari sistem SIMPUL? Anda harus login kembali untuk mengakses portal admin.
+            </p>
+        </div>
+
+        <div class="simpul-popup-footer">
+            <span class="simpul-popup-hint">
+                <kbd class="simpul-popup-kbd">Esc</kbd>
+                untuk batal
+            </span>
+
+            <div class="simpul-popup-actions is-split">
+                <button type="button" class="simpul-popup-btn simpul-popup-btn-cancel" id="cancelAdminLogout">
+                    Batal
                 </button>
-            </form>
+                <form action="{{ route('logout') }}" method="POST" class="admin-logout-confirm-form">
+                    @csrf
+                    <button type="submit" class="simpul-popup-btn simpul-popup-btn-danger">
+                        Ya, Keluar Akun
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 </div>
@@ -242,57 +269,67 @@
         }
 
         const serviceTrack = document.getElementById('adminServiceTrack');
-        const scrollServicesButton = document.getElementById('scrollAdminServices');
-        const scrollServicesBackButton = document.getElementById('scrollAdminServicesBack');
 
-        if (serviceTrack && scrollServicesButton && scrollServicesBackButton) {
-            function getServiceScrollDistance() {
-                const firstCard = serviceTrack.querySelector('.service-card');
-                const gap = parseFloat(getComputedStyle(serviceTrack).gap) || 0;
+        if (serviceTrack) {
+            let isPointerDown = false;
+            let hasDragged = false;
+            let startX = 0;
+            let startScrollLeft = 0;
 
-                return firstCard
-                    ? firstCard.getBoundingClientRect().width + gap
-                    : serviceTrack.clientWidth;
-            }
+            serviceTrack.addEventListener('dragstart', function (event) {
+                event.preventDefault();
+            });
 
-            function updateServiceScrollButtons() {
-                const hasScrolled = serviceTrack.scrollLeft > 1;
-                const backButtonWasHidden = scrollServicesBackButton.hidden;
-                const firstCard = serviceTrack.querySelector('.service-card');
-                const visibleCardCount = firstCard
-                    ? serviceTrack.clientWidth / firstCard.getBoundingClientRect().width
-                    : 0;
-
-                scrollServicesBackButton.hidden = !hasScrolled;
-
-                if (hasScrolled && backButtonWasHidden && visibleCardCount >= 2.7) {
-                    serviceTrack.scrollTo({
-                        left: serviceTrack.scrollWidth - serviceTrack.clientWidth,
-                        behavior: 'smooth',
-                    });
+            serviceTrack.addEventListener('mousedown', function (event) {
+                if (event.button !== 0) {
+                    return;
                 }
 
-                const maxScrollLeft = serviceTrack.scrollWidth - serviceTrack.clientWidth;
-
-                scrollServicesButton.disabled = maxScrollLeft <= 1 || serviceTrack.scrollLeft >= maxScrollLeft - 1;
-                scrollServicesBackButton.disabled = !hasScrolled;
-            }
-
-            scrollServicesButton.addEventListener('click', function () {
-                serviceTrack.scrollBy({ left: getServiceScrollDistance(), behavior: 'smooth' });
+                isPointerDown = true;
+                hasDragged = false;
+                startX = event.pageX;
+                startScrollLeft = serviceTrack.scrollLeft;
+                serviceTrack.style.scrollBehavior = 'auto';
+                serviceTrack.style.scrollSnapType = 'none';
             });
 
-            scrollServicesBackButton.addEventListener('click', function () {
-                serviceTrack.scrollBy({ left: -getServiceScrollDistance(), behavior: 'smooth' });
+            window.addEventListener('mousemove', function (event) {
+                if (!isPointerDown) {
+                    return;
+                }
+
+                const deltaX = event.pageX - startX;
+
+                if (Math.abs(deltaX) > 6) {
+                    hasDragged = true;
+                }
+
+                if (hasDragged) {
+                    serviceTrack.scrollLeft = startScrollLeft - deltaX;
+                }
             });
 
-            serviceTrack.addEventListener('scroll', updateServiceScrollButtons, { passive: true });
-            window.addEventListener('resize', updateServiceScrollButtons);
-            updateServiceScrollButtons();
+            window.addEventListener('mouseup', function () {
+                if (!isPointerDown) {
+                    return;
+                }
+
+                isPointerDown = false;
+                serviceTrack.style.scrollBehavior = '';
+                serviceTrack.style.scrollSnapType = '';
+            });
+
+            serviceTrack.addEventListener('click', function (event) {
+                if (hasDragged) {
+                    event.preventDefault();
+                    hasDragged = false;
+                }
+            });
         }
 
         const logoutTriggerForm = document.getElementById('logoutTriggerForm');
         const logoutModal = document.getElementById('adminLogoutModal');
+        const closeLogoutXButton = document.getElementById('closeAdminLogoutX');
         const cancelLogoutButton = document.getElementById('cancelAdminLogout');
         let lastFocusedElement = null;
 
@@ -302,10 +339,14 @@
 
         function openLogoutModal() {
             lastFocusedElement = document.activeElement;
+            logoutModal.classList.remove('is-active');
+            void logoutModal.offsetWidth;
             logoutModal.classList.add('is-active');
             logoutModal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
-            cancelLogoutButton.focus();
+            setTimeout(function () {
+                cancelLogoutButton.focus({ preventScroll: true });
+            }, 40);
         }
 
         function closeLogoutModal() {
@@ -324,6 +365,10 @@
         });
 
         cancelLogoutButton.addEventListener('click', closeLogoutModal);
+
+        if (closeLogoutXButton) {
+            closeLogoutXButton.addEventListener('click', closeLogoutModal);
+        }
 
         logoutModal.addEventListener('click', function (event) {
             if (event.target === logoutModal) {

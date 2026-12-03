@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Internship;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\ApplicationCode;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -215,7 +216,6 @@ class StudentPortalTest extends TestCase
             'title' => 'KP Tim Pengembang Aplikasi Web',
             'start_date' => Carbon::now()->addDays(5)->format('Y-m-d'),
             'end_date' => Carbon::now()->addMonths(2)->format('Y-m-d'),
-            'group_name' => 'Tim Garuda Unila',
             'leader_name' => 'Ahmad Ketua',
             'leader_npm' => '2417051099',
             'leader_major' => 'S1 Ilmu Komputer',
@@ -237,6 +237,15 @@ class StudentPortalTest extends TestCase
 
         $response->assertRedirect(route('mahasiswa.dashboard'));
 
+        $internship = DB::table('internships')->orderByDesc('id')->first();
+        $this->assertNotNull($internship);
+        $expectedCode = ApplicationCode::format((int) $internship->id);
+        $this->assertSame($expectedCode, $internship->application_code);
+
+        $response->assertSessionHas('success', function (string $message) use ($expectedCode): bool {
+            return str_contains($message, $expectedCode);
+        });
+
         $this->assertDatabaseHas('notifications', [
             'user_id' => $admin->id,
             'title' => 'Pengajuan Surat Pengantar KP Baru',
@@ -250,8 +259,14 @@ class StudentPortalTest extends TestCase
             ->assertSee('notification-read-all', false);
 
         $this->assertDatabaseHas('internship_groups', [
-            'name' => 'Tim Garuda Unila',
+            'id' => $internship->group_id,
+            'name' => null,
         ]);
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('ID Pengajuan: '.$expectedCode);
 
         $this->assertDatabaseHas('users', [
             'name' => 'Ahmad Ketua',
@@ -271,37 +286,32 @@ class StudentPortalTest extends TestCase
         ]);
     }
 
-    public function test_group_application_without_group_name_defaults_group_name(): void
+    public function test_individual_application_receives_and_displays_application_code(): void
     {
         $user = $this->createStudentUser('2417051034');
         $this->actingAs($user);
 
         $payload = [
-            'type' => 'group',
+            'type' => 'individual',
             'company_name' => 'PT Solusi Cerdas',
             'company_city' => 'Bandar Lampung',
             'company_address' => 'Jl. Teuku Umar No. 1',
             'start_date' => Carbon::now()->addDays(5)->format('Y-m-d'),
             'end_date' => Carbon::now()->addMonths(2)->format('Y-m-d'),
-            'leader_name' => 'Faisal Pratama',
-            'leader_npm' => '2417051080',
-            'leader_major' => 'S1 Sistem Informasi',
-            'members' => [
-                [
-                    'name' => 'Dinda Putri',
-                    'npm' => '2417051081',
-                    'major' => 'D3 Manajemen Informatika',
-                ],
-            ],
         ];
 
         $response = $this->post(route('mahasiswa.applications.store'), $payload);
 
         $response->assertRedirect(route('mahasiswa.dashboard'));
 
-        $this->assertDatabaseHas('internship_groups', [
-            'name' => 'Kelompok Faisal Pratama',
-        ]);
+        $internship = DB::table('internships')->orderByDesc('id')->first();
+        $this->assertNotNull($internship);
+        $expectedCode = ApplicationCode::format((int) $internship->id);
+        $this->assertSame($expectedCode, $internship->application_code);
+
+        $this->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('ID Pengajuan: '.$expectedCode);
     }
 
     public function test_student_can_submit_a_detailed_logbook_with_uploaded_documentation(): void
@@ -608,5 +618,223 @@ class StudentPortalTest extends TestCase
             'description' => 'Cek API.',
             'output' => '2 API aktif',
         ];
+    }
+
+    public function test_student_subpages_render_inline_back_button_without_background(): void
+    {
+        $user = $this->createStudentUser();
+        $company = Company::create([
+            'name' => 'PT Uji Back Button',
+            'address' => 'Jl. Contoh',
+            'city' => 'Bandar Lampung',
+        ]);
+
+        $this->actingAs($user);
+
+        foreach ([
+            route('mahasiswa.companies.index'),
+            route('mahasiswa.companies.show', $company),
+            route('mahasiswa.applications.create'),
+            route('mahasiswa.logbook.index'),
+            route('mahasiswa.reports.index'),
+            route('mahasiswa.sidang.index'),
+            route('mahasiswa.experiences.index'),
+            route('mahasiswa.experiences.create'),
+            route('mahasiswa.notifications.index'),
+            route('mahasiswa.profile.index'),
+        ] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('class="student-back-button"', false);
+        }
+    }
+
+    public function test_student_can_upload_and_remove_profile_photo(): void
+    {
+        Storage::fake('public');
+        $user = $this->createStudentUser();
+
+        $file = UploadedFile::fake()->image('mahasiswa.jpg', 200, 200);
+
+        $this->actingAs($user)
+            ->put(route('mahasiswa.profile.update'), [
+                'name' => 'Mahasiswa Foto Baru',
+                'phone' => '081234567899',
+                'avatar' => $file,
+            ])
+            ->assertRedirect();
+
+        $freshUser = $user->fresh();
+        $this->assertSame('Mahasiswa Foto Baru', $freshUser->name);
+        $this->assertNotNull($freshUser->avatar_path);
+        Storage::disk('public')->assertExists($freshUser->avatar_path);
+
+        $this->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee(Storage::disk('public')->url($freshUser->avatar_path), false);
+
+        $oldPath = $freshUser->avatar_path;
+
+        $this->put(route('mahasiswa.profile.update'), [
+            'name' => 'Mahasiswa Foto Baru',
+            'phone' => '081234567899',
+            'remove_avatar' => '1',
+        ])->assertRedirect();
+
+        $this->assertNull($user->fresh()->avatar_path);
+        Storage::disk('public')->assertMissing($oldPath);
+    }
+
+    public function test_student_can_submit_application_with_academic_year_and_kp_period(): void
+    {
+        $user = $this->createStudentUser('2417059001');
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.applications.create'))
+            ->assertOk()
+            ->assertSee('name="academic_year"', false)
+            ->assertSee('name="kp_period"', false);
+
+        $this->post(route('mahasiswa.applications.store'), [
+            'company_name' => 'PT Periode KP Test',
+            'company_city' => 'Bandar Lampung',
+            'type' => 'individual',
+            'title' => 'Sistem KP Periode Dua',
+            'academic_year' => '2026/2027',
+            'kp_period' => 2,
+            'start_date' => '2027-06-01',
+            'end_date' => '2027-08-31',
+        ])->assertRedirect(route('mahasiswa.dashboard'));
+
+        $this->assertDatabaseHas('internships', [
+            'student_id' => $user->student->id,
+            'academic_year' => '2026/2027',
+            'kp_period' => 2,
+        ]);
+
+        $this->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('TA 2026/2027 · Periode 2 (Jun–Agu)');
+    }
+
+    public function test_student_sidang_shows_room_availability_and_blocks_booked_slots(): void
+    {
+        $this->travelTo('2026-11-05 09:00:00');
+
+        $bookedUser = $this->createStudentUser('2417058001');
+        $bookedInternshipId = $this->createActiveInternshipFor($bookedUser);
+        DB::table('sidang_kps')->insert([
+            'internship_id' => $bookedInternshipId,
+            'proposed_date' => '2026-11-10 10:00:00',
+            'proposed_room' => 'Ruang Seminar A',
+            'sidang_date' => '2026-11-10 10:00:00',
+            'room' => 'Ruang Seminar A',
+            'status' => 'scheduled',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $user = $this->createStudentUser('2417058002');
+        $internshipId = $this->createActiveInternshipFor($user);
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.sidang.index'))
+            ->assertOk()
+            ->assertSee('Ruang Seminar A')
+            ->assertSee('Ruang Seminar B')
+            ->assertSee('Ruang Seminar C')
+            ->assertSee('Ruang Seminar D')
+            ->assertSee('1 Terbooking');
+
+        // Mencoba ajukan pada waktu & ruangan yang sudah terbooking harus ditolak
+        $this->post(route('mahasiswa.sidang.store'), [
+            'proposed_date' => '2026-11-10T10:30',
+            'proposed_room' => 'Ruang Seminar A',
+        ])->assertSessionHasErrors('proposed_room');
+
+        // Mengajukan pada ruangan lain yang kosong berhasil
+        $this->post(route('mahasiswa.sidang.store'), [
+            'proposed_date' => '2026-11-10T10:30',
+            'proposed_room' => 'Ruang Seminar B',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('sidang_kps', [
+            'internship_id' => $internshipId,
+            'proposed_room' => 'Ruang Seminar B',
+            'status' => 'submitted',
+        ]);
+    }
+
+    public function test_student_can_use_pencil_avatar_crop_and_delete_endpoints(): void
+    {
+        Storage::fake('public');
+        $user = $this->createStudentUser();
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.profile.index'))
+            ->assertOk()
+            ->assertSee('id="simpulAvatarPencilBtn"', false)
+            ->assertSee('id="simpulAvatarCropModal"', false)
+            ->assertSee('id="simpulZoomSlider"', false)
+            ->assertSee('id="simpulAvatarConfirmModal"', false);
+
+        $file = UploadedFile::fake()->image('crop-student.jpg', 300, 300);
+
+        $this->post(route('mahasiswa.profile.avatar'), [
+            'avatar' => $file,
+        ])->assertRedirect();
+
+        $avatarPath = $user->fresh()->avatar_path;
+        $this->assertNotNull($avatarPath);
+        Storage::disk('public')->assertExists($avatarPath);
+
+        $this->get(route('mahasiswa.profile.index'))
+            ->assertOk()
+            ->assertSee('Ganti / Upload Foto Baru')
+            ->assertDontSee('Sesuaikan Crop Foto')
+            ->assertSee('Hapus Foto Profil');
+
+        $this->delete(route('mahasiswa.profile.avatar.destroy'))
+            ->assertRedirect();
+
+        $this->assertNull($user->fresh()->avatar_path);
+        Storage::disk('public')->assertMissing($avatarPath);
+    }
+
+    public function test_student_dashboard_adapts_actions_across_applying_in_progress_post_kp_and_completed(): void
+    {
+        $u1 = $this->createStudentUser('2417057001');
+        $this->createActiveInternshipFor($u1, 'pending', Carbon::today()->addDays(7));
+        $this->actingAs($u1)
+            ->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('Mengajukan KP')
+            ->assertDontSee('Isi Logbook Harian Kerja');
+
+        $u2 = $this->createStudentUser('2417057002');
+        $this->createActiveInternshipFor($u2, 'in_progress', Carbon::today()->subDays(10));
+        $this->actingAs($u2)
+            ->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('Sedang Berjalan')
+            ->assertSee('Isi Logbook Harian Kerja')
+            ->assertDontSee('Berikan Testimoni Ulasan Alumni');
+
+        $u3 = $this->createStudentUser('2417057003');
+        $i3 = $this->createActiveInternshipFor($u3, 'in_progress', Carbon::today()->subMonths(3));
+        DB::table('internships')->where('id', $i3)->update(['end_date' => Carbon::today()->subDays(2)->format('Y-m-d')]);
+        $this->actingAs($u3)
+            ->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('Fokus laporan &amp; sidang', false)
+            ->assertSee('Unggah Laporan Akhir')
+            ->assertSee('Ajukan / Pantau Sidang KP');
+
+        $u4 = $this->createStudentUser('2417057004');
+        $this->createActiveInternshipFor($u4, 'completed', Carbon::today()->subMonths(4));
+        $this->actingAs($u4)
+            ->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('Berikan Testimoni Ulasan Alumni');
     }
 }

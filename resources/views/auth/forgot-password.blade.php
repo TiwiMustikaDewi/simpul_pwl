@@ -289,6 +289,7 @@
         .form-input::placeholder { color: #94a3b8; }
 
         .field-error { display: block; margin-top: 5px; color: #b91c1c; font-size: 10px; }
+        .required-star { color: #ef4444; font-weight: 700; margin-left: 2px; }
 
         .btn-submit {
             width: 100%;
@@ -398,7 +399,12 @@
             </section>
 
             <section class="form-pane">
-                <a href="{{ route('login') }}" class="back-link"><span aria-hidden="true">&#8592;</span> Kembali ke login</a>
+                <a href="{{ route('login') }}" class="back-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    <span>Kembali ke login</span>
+                </a>
 
                 <div class="form-header-block">
                     <h1 class="form-headline">Lupa Kata Sandi?</h1>
@@ -427,7 +433,7 @@
                     @csrf
 
                     <div class="field">
-                        <label for="email">Alamat Email Terdaftar</label>
+                        <label for="email">Alamat Email Terdaftar <span class="required-star" aria-hidden="true">*</span></label>
                         <div class="input-wrap">
                             <span class="input-icon" aria-hidden="true">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>

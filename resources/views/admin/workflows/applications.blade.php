@@ -4,6 +4,29 @@
         <span class="small-badge">{{ $applications->count() }} pengajuan</span>
     </div>
 
+    <form method="GET" action="{{ route('admin.applications.index') }}" class="filter-bar" style="justify-content: flex-start; gap: 10px; margin-bottom: 16px;">
+        <select name="academic_year" class="form-control" style="width: auto; min-width: 150px;" aria-label="Filter Tahun Pelajaran">
+            <option value="all" {{ ($yearFilter ?? 'all') === 'all' ? 'selected' : '' }}>Semua Tahun</option>
+            @foreach (($academicYearOptions ?? []) as $yearOption)
+                <option value="{{ $yearOption }}" {{ ($yearFilter ?? 'all') === $yearOption ? 'selected' : '' }}>
+                    TA {{ $yearOption }}
+                </option>
+            @endforeach
+        </select>
+        <select name="kp_period" class="form-control" style="width: auto; min-width: 195px;" aria-label="Filter Periode KP">
+            <option value="all" {{ ($periodFilter ?? null) === null ? 'selected' : '' }}>Semua Periode</option>
+            @foreach (($periodOptions ?? []) as $periodNum => $periodText)
+                <option value="{{ $periodNum }}" {{ ($periodFilter ?? null) === (int) $periodNum ? 'selected' : '' }}>
+                    {{ $periodText }}
+                </option>
+            @endforeach
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
+        @if (($yearFilter ?? 'all') !== 'all' || ($periodFilter ?? null) !== null)
+            <a href="{{ route('admin.applications.index') }}" class="btn btn-outline btn-sm">Reset</a>
+        @endif
+    </form>
+
     <div class="workflow-table-wrap">
         <table class="workflow-table">
             <thead>
@@ -24,6 +47,9 @@
                 @forelse ($applications as $application)
                     <tr>
                         <td data-label="Judul Pengajuan">
+                            <small style="color: var(--blue); font-weight: 600; margin-top: 0; margin-bottom: 3px;">
+                                {{ \App\Support\ApplicationCode::format((int) $application->id, $application->application_code) }}
+                            </small>
                             {{ $application->title }}
                             @if ($application->admin_note)
                                 <small>Catatan admin: {{ $application->admin_note }}</small>
@@ -32,7 +58,10 @@
                         <td data-label="Mahasiswa">{{ $application->student_name }} · {{ $application->npm }}</td>
                         <td data-label="Perusahaan">{{ $application->company_name }}</td>
                         <td data-label="Jenis KP">{{ $application->type === 'group' ? 'Kelompok' : 'Individu' }}</td>
-                        <td data-label="Periode">{{ $application->start_date }} – {{ $application->end_date }}</td>
+                        <td data-label="Periode">
+                            {{ \App\Support\KpPeriod::formatLabel($application->academic_year ?? null, isset($application->kp_period) ? (int) $application->kp_period : null, $application->start_date) }}
+                            <small>{{ $application->start_date }} – {{ $application->end_date }}</small>
+                        </td>
                         <td data-label="Pembimbing">{{ $application->supervisor_name ?? 'Belum ditetapkan' }}</td>
                         <td data-label="Status">
                             <span class="status-pill {{ $application->status }}">

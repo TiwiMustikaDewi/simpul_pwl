@@ -547,6 +547,38 @@
                 border-radius: 14px !important;
             }
         }
+
+        .student-page-header-inline {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .student-back-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            height: 29px;
+            padding: 0 4px 0 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #0f172a;
+            text-decoration: none;
+            transition: color .2s ease, transform .2s ease;
+        }
+
+        .student-back-button:hover {
+            background: transparent;
+            color: var(--brand-primary);
+            transform: translateX(-2px);
+        }
+
+        .student-back-button:focus-visible {
+            outline: 2px solid #93c5fd;
+            outline-offset: 2px;
+        }
     </style>
     @stack('styles')
 </head>
@@ -565,6 +597,7 @@
         ['Laporan Akhir KP',          'report',    'mahasiswa.reports.index',       'mahasiswa.reports.*'],
         ['Pendaftaran Sidang KP',     'sidang',    'mahasiswa.sidang.index',        'mahasiswa.sidang.*'],
         ['Ulasan Pengalaman Alumni',  'star',      'mahasiswa.experiences.index',   'mahasiswa.experiences.*'],
+        ['Profil Saya',               'profile',   'mahasiswa.profile.index',       'mahasiswa.profile.*'],
     ];
 @endphp
 
@@ -601,15 +634,19 @@
                 @endif
             </a>
 
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <div class="avatar-circle">
-                    {{ strtoupper(substr($studentUser->name, 0, 1)) }}
+            <a href="{{ route('mahasiswa.profile.index') }}" style="display: flex; align-items: center; gap: 12px; text-decoration: none;" title="Buka profil mahasiswa">
+                <div class="avatar-circle" style="overflow: hidden;">
+                    @if ($studentUser->avatarUrl())
+                        <img src="{{ $studentUser->avatarUrl() }}" alt="Foto profil {{ $studentUser->name }}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                    @else
+                        {{ strtoupper(substr($studentUser->name, 0, 1)) }}
+                    @endif
                 </div>
                 <div style="text-align: left; line-height: 1.35;" class="user-profile-text">
                     <div style="font-weight: 600; font-size: 13.5px; color: var(--text-main);">{{ $studentUser->name }}</div>
                     <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 1px;">NPM: {{ $studentProfile?->npm ?? 'Belum diisi' }}</div>
                 </div>
-            </div>
+            </a>
         </div>
     </header>
 
@@ -657,6 +694,8 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                             @elseif ($iconKey === 'star')
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            @elseif ($iconKey === 'profile')
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                             @endif
                         </span>
                         <span>{{ $label }}</span>
@@ -718,25 +757,51 @@
     <!-- LOGOUT CONFIRMATION MODAL -->
     <div id="logoutModal" class="simpul-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle" aria-describedby="logoutModalDesc" aria-hidden="true">
         <div class="simpul-popup-card" data-tone="danger">
-            <div class="simpul-popup-accent"></div>
-            <div class="simpul-popup-icon" aria-hidden="true">
-                <iconify-icon icon="lucide:log-out" width="22" height="22"></iconify-icon>
-            </div>
-            <span class="simpul-popup-badge">Sesi Akun</span>
-            <h2 id="logoutModalTitle" class="simpul-popup-title">Konfirmasi Keluar Akun</h2>
-            <p id="logoutModalDesc" class="simpul-popup-desc">
-                Apakah Anda yakin ingin keluar dari sistem SIMPUL? Anda harus login kembali untuk mengakses portal mahasiswa.
-            </p>
-            <div class="simpul-popup-actions is-split">
-                <button type="button" class="simpul-popup-btn simpul-popup-btn-cancel" id="cancelLogoutBtn">
-                    Batal
+            <div class="simpul-popup-header">
+                <div class="simpul-popup-icon" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                </div>
+
+                <div class="simpul-popup-heading">
+                    <h2 id="logoutModalTitle" class="simpul-popup-title">Konfirmasi Keluar Akun</h2>
+                    <p class="simpul-popup-subtitle">Tindakan ini mengakhiri sesi aktif Anda</p>
+                </div>
+
+                <button type="button" class="simpul-popup-close-x" id="closeLogoutXBtn" aria-label="Tutup konfirmasi keluar">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
                 </button>
-                <form action="{{ route('logout') }}" method="POST" id="confirmLogoutForm">
-                    @csrf
-                    <button type="submit" class="simpul-popup-btn simpul-popup-btn-danger">
-                        Ya, Keluar Akun
+            </div>
+
+            <div class="simpul-popup-body">
+                <p id="logoutModalDesc" class="simpul-popup-desc">
+                    Apakah Anda yakin ingin keluar dari sistem SIMPUL? Anda harus login kembali untuk mengakses portal mahasiswa.
+                </p>
+            </div>
+
+            <div class="simpul-popup-footer">
+                <span class="simpul-popup-hint">
+                    <kbd class="simpul-popup-kbd">Esc</kbd>
+                    untuk batal
+                </span>
+
+                <div class="simpul-popup-actions is-split">
+                    <button type="button" class="simpul-popup-btn simpul-popup-btn-cancel" id="cancelLogoutBtn">
+                        Batal
                     </button>
-                </form>
+                    <form action="{{ route('logout') }}" method="POST" id="confirmLogoutForm">
+                        @csrf
+                        <button type="submit" class="simpul-popup-btn simpul-popup-btn-danger">
+                            Ya, Keluar Akun
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
@@ -801,14 +866,19 @@
         // ---------- LOGOUT MODAL HANDLERS ----------
         const triggerLogoutBtn = document.getElementById('triggerLogoutBtn');
         const logoutModal = document.getElementById('logoutModal');
+        const closeLogoutXBtn = document.getElementById('closeLogoutXBtn');
         const cancelLogoutBtn = document.getElementById('cancelLogoutBtn');
 
         function openLogoutModal() {
             if (!logoutModal) return;
+            logoutModal.classList.remove('is-active');
+            void logoutModal.offsetWidth;
             logoutModal.classList.add('is-active');
             logoutModal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
-            if (cancelLogoutBtn) cancelLogoutBtn.focus();
+            setTimeout(function () {
+                if (cancelLogoutBtn) cancelLogoutBtn.focus({ preventScroll: true });
+            }, 40);
         }
 
         function closeLogoutModal() {
@@ -825,6 +895,10 @@
                 e.preventDefault();
                 openLogoutModal();
             });
+        }
+
+        if (closeLogoutXBtn) {
+            closeLogoutXBtn.addEventListener('click', closeLogoutModal);
         }
 
         if (cancelLogoutBtn) {

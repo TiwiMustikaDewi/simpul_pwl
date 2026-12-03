@@ -15,6 +15,7 @@ class SidangKp extends Model
     protected $fillable = [
         'internship_id',
         'proposed_date',
+        'proposed_room',
         'sidang_date',
         'room',
         'presentation_file',

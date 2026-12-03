@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Dosen;
 
+use App\Http\Controllers\Concerns\ManagesUserAvatar;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Dosen\Concerns\ResolvesSupervisor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,26 +14,7 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    protected function getSupervisor(): object
-    {
-        $userId = Auth::id();
-        $supervisor = DB::table('supervisors')->where('user_id', $userId)->first();
-
-        if (! $supervisor) {
-            $id = DB::table('supervisors')->insertGetId([
-                'user_id' => $userId,
-                'nip' => '19800101'.str_pad((string) $userId, 6, '0', STR_PAD_LEFT),
-                'department' => 'Ilmu Komputer',
-                'phone' => '08123456789',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $supervisor = DB::table('supervisors')->where('id', $id)->first();
-        }
-
-        return $supervisor;
-    }
+    use ManagesUserAvatar, ResolvesSupervisor;
 
     public function index(): View
     {
@@ -62,7 +45,7 @@ class ProfileController extends Controller
         $user = Auth::user();
         $supervisor = $this->getSupervisor();
 
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'name' => ['required', 'string', 'max:255'],
             'nip' => [
                 'required',
@@ -72,26 +55,41 @@ class ProfileController extends Controller
             ],
             'department' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
-        ]);
+        ], $this->avatarValidationRules()));
 
-        DB::transaction(function () use ($user, $supervisor, $validated): void {
-            DB::table('users')
-                ->where('id', $user->id)
-                ->update([
-                    'name' => $validated['name'],
-                    'updated_at' => now(),
-                ]);
+        $phone = trim((string) ($validated['phone'] ?? ''));
+        $avatarPath = $this->resolveUpdatedAvatarPath($request, $user);
+
+        DB::transaction(function () use ($user, $supervisor, $validated, $phone, $avatarPath): void {
+            $user->update([
+                'name' => trim($validated['name']),
+                'avatar_path' => $avatarPath,
+            ]);
 
             DB::table('supervisors')
                 ->where('id', $supervisor->id)
                 ->update([
-                    'nip' => $validated['nip'],
-                    'department' => $validated['department'],
-                    'phone' => $validated['phone'] ?? null,
+                    'nip' => trim($validated['nip']),
+                    'department' => trim($validated['department']),
+                    'phone' => $phone !== '' ? $phone : null,
                     'updated_at' => now(),
                 ]);
         });
 
         return back()->with('success', 'Data profil dosen berhasil diperbarui.');
+    }
+
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $this->storeAvatarUpload($request, Auth::user());
+
+        return back()->with('success', 'Foto profil berhasil diperbarui.');
+    }
+
+    public function destroyAvatar(): RedirectResponse
+    {
+        $this->clearUserAvatar(Auth::user());
+
+        return back()->with('success', 'Foto profil berhasil dihapus.');
     }
 }

@@ -3,7 +3,7 @@
 @section('title', $title)
 
 @section('content')
-    <div class="workflow-page-header">
+    <div class="workflow-page-header workflow-page-header-inline">
         <a
             href="{{ route('admin.pengguna.index') }}"
             class="workflow-back-button"
@@ -49,29 +49,29 @@
 
             <div class="form-grid">
                 <label class="form-field">
-                    <span>Nama lengkap</span>
+                    <span>Nama lengkap <span class="required-star" aria-hidden="true">*</span></span>
                     <input class="form-control" type="text" name="name" value="{{ old('name', $person?->name) }}" required maxlength="255">
                 </label>
                 <label class="form-field">
-                    <span>Email</span>
+                    <span>Email <span class="required-star" aria-hidden="true">*</span></span>
                     <input class="form-control" type="email" name="email" value="{{ old('email', $person?->email) }}" required maxlength="255">
                 </label>
 
                 @if ($role === 'student')
                     <label class="form-field">
-                        <span>NPM</span>
+                        <span>NPM <span class="required-star" aria-hidden="true">*</span></span>
                         <input class="form-control" type="text" name="npm" value="{{ old('npm', $person?->student?->npm) }}" required maxlength="255">
                     </label>
                     <label class="form-field">
-                        <span>Fakultas</span>
-                        <input class="form-control" type="text" name="faculty" value="{{ old('faculty', $person?->student?->faculty) }}" required maxlength="255">
+                        <span>Fakultas <span class="required-star" aria-hidden="true">*</span></span>
+                        <input class="form-control" type="text" name="faculty" value="{{ old('faculty', $person?->student?->faculty ?? 'Fakultas Matematika dan Ilmu Pengetahuan Alam') }}" required maxlength="255">
                     </label>
                     <label class="form-field">
-                        <span>Program studi</span>
+                        <span>Program studi <span class="required-star" aria-hidden="true">*</span></span>
                         <input class="form-control" type="text" name="major" value="{{ old('major', $person?->student?->major) }}" required maxlength="255">
                     </label>
                     <label class="form-field">
-                        <span>Status KP</span>
+                        <span>Status KP <span class="required-star" aria-hidden="true">*</span></span>
                         <select class="form-control" name="status" required>
                             @foreach ($studentStatuses as $value => $label)
                                 <option value="{{ $value }}" @selected(old('status', $person?->student?->status ?? 'belum_kp') === $value)>
@@ -82,11 +82,11 @@
                     </label>
                 @else
                     <label class="form-field">
-                        <span>NIP</span>
+                        <span>NIP <span class="required-star" aria-hidden="true">*</span></span>
                         <input class="form-control" type="text" name="nip" value="{{ old('nip', $person?->supervisor?->nip) }}" required maxlength="255">
                     </label>
                     <label class="form-field">
-                        <span>Departemen</span>
+                        <span>Departemen <span class="required-star" aria-hidden="true">*</span></span>
                         <input class="form-control" type="text" name="department" value="{{ old('department', $person?->supervisor?->department) }}" required maxlength="255">
                     </label>
                 @endif
@@ -98,7 +98,7 @@
 
                 @if ($person)
                     <label class="form-field">
-                        <span>Akses akun</span>
+                        <span>Akses akun <span class="required-star" aria-hidden="true">*</span></span>
                         <select class="form-control" name="is_active" required>
                             <option value="1" @selected((string) old('is_active', (int) $person->is_active) === '1')>Aktif</option>
                             <option value="0" @selected((string) old('is_active', (int) $person->is_active) === '0')>Nonaktif</option>
@@ -107,7 +107,12 @@
                 @endif
 
                 <label class="form-field">
-                    <span>{{ $person ? 'Password baru (opsional)' : 'Password awal' }}</span>
+                    <span>
+                        {{ $person ? 'Password baru (opsional)' : 'Password awal' }}
+                        @if (! $person)
+                            <span class="required-star" aria-hidden="true">*</span>
+                        @endif
+                    </span>
                     <input
                         class="form-control"
                         type="password"
@@ -121,7 +126,12 @@
                     @endif
                 </label>
                 <label class="form-field">
-                    <span>Konfirmasi password</span>
+                    <span>
+                        Konfirmasi password
+                        @if (! $person)
+                            <span class="required-star" aria-hidden="true">*</span>
+                        @endif
+                    </span>
                     <input
                         class="form-control"
                         type="password"
@@ -142,4 +152,34 @@
             </div>
         </form>
     </section>
+
+    @if ($person && $person->is_active)
+        <section class="panel workflow-panel people-form-panel" style="margin-top: 18px; border-color: #fecaca; background: #fffafa;">
+            <div class="workflow-card-heading" style="align-items: center;">
+                <div>
+                    <h2 style="color: #991b1b;">Nonaktifkan / Hapus Akses Akun</h2>
+                    <p style="color: #7f1d1d;">
+                        Akun yang dinonaktifkan tidak lagi dapat masuk ke portal SIMPUL, namun seluruh riwayat KP dan logbook tetap tersimpan.
+                    </p>
+                </div>
+
+                <form
+                    action="{{ route('admin.pengguna.destroy', $person) }}"
+                    method="POST"
+                    data-simpul-confirm="Apakah Anda yakin ingin menonaktifkan akun {{ $person->name }}? Riwayat KP akan tetap tersimpan, tetapi pengguna ini tidak dapat login lagi."
+                    data-simpul-confirm-title="Konfirmasi Nonaktifkan Akun"
+                    data-simpul-confirm-label="Ya, Nonaktifkan"
+                    data-simpul-confirm-tone="danger"
+                    data-simpul-confirm-icon="trash"
+                >
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <iconify-icon icon="lucide:user-round-x" width="16" height="16" aria-hidden="true"></iconify-icon>
+                        Nonaktifkan Akun
+                    </button>
+                </form>
+            </div>
+        </section>
+    @endif
 @endsection

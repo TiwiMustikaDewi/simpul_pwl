@@ -89,13 +89,20 @@ class AdminPeopleManagementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.pengguna.index'))
             ->assertSee(route('admin.pengguna.edit', $studentUser), false)
-            ->assertSee('icon="lucide:pencil"', false);
+            ->assertSee('icon="lucide:pencil"', false)
+            ->assertSee('<th style="width: 48px;">No</th>', false)
+            ->assertDontSee('<th>Periode KP</th>', false)
+            ->assertDontSee('<th>Email</th>', false)
+            ->assertDontSee('icon="lucide:user-round-x"', false);
 
         $this->actingAs($admin)
             ->get(route('admin.pengguna.edit', $studentUser))
             ->assertOk()
             ->assertSee('Edit Mahasiswa')
-            ->assertSee('name="status"', false);
+            ->assertSee('name="status"', false)
+            ->assertSee(route('admin.pengguna.destroy', $studentUser), false)
+            ->assertSee('data-simpul-confirm', false)
+            ->assertSee('Nonaktifkan Akun');
 
         $this->put(route('admin.pengguna.update', $studentUser), [
             'name' => 'Mahasiswa Diperbarui',
@@ -127,11 +134,20 @@ class AdminPeopleManagementTest extends TestCase
 
     public function test_people_page_aligns_its_title_with_the_back_button(): void
     {
-        $this->actingAs($this->createUser('admin'))
+        $admin = $this->createUser('admin');
+        $studentUser = $this->createUser('student');
+
+        $this->actingAs($admin)
             ->get(route('admin.pengguna.index'))
             ->assertOk()
             ->assertSee('class="workflow-page-header workflow-page-header-inline"', false)
             ->assertSee('<h1>Data Mahasiswa &amp; Dosen</h1>', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.pengguna.edit', $studentUser))
+            ->assertOk()
+            ->assertSee('class="workflow-page-header workflow-page-header-inline"', false)
+            ->assertSee('<h1>Edit Mahasiswa</h1>', false);
     }
 
     public function test_invalid_student_status_is_rejected_without_changing_the_profile(): void
@@ -234,6 +250,72 @@ class AdminPeopleManagementTest extends TestCase
         $this->actingAs($student)
             ->post(route('admin.pengguna.store'), [])
             ->assertForbidden();
+    }
+
+    public function test_admin_can_filter_people_by_kp_join_academic_year_and_period(): void
+    {
+        $admin = $this->createUser('admin');
+        $companyId = DB::table('companies')->insertGetId([
+            'name' => 'PT Filter Periode',
+            'address' => 'Jl. Filter',
+            'city' => 'Bandar Lampung',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $studentOneUser = $this->createUser('student', ['name' => 'Peserta Join Periode 1']);
+        $studentOne = Student::query()->create([
+            'user_id' => $studentOneUser->id,
+            'npm' => '2417056001',
+            'faculty' => 'FMIPA',
+            'major' => 'S1 Ilmu Komputer',
+        ]);
+        DB::table('internships')->insert([
+            'student_id' => $studentOne->id,
+            'company_id' => $companyId,
+            'type' => 'individual',
+            'title' => 'KP Periode 1',
+            'start_date' => '2026-12-01',
+            'end_date' => '2027-02-28',
+            'academic_year' => '2026/2027',
+            'kp_period' => 1,
+            'status' => 'in_progress',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $studentTwoUser = $this->createUser('student', ['name' => 'Alumni Join Periode 2']);
+        $studentTwo = Student::query()->create([
+            'user_id' => $studentTwoUser->id,
+            'npm' => '2317056002',
+            'faculty' => 'FMIPA',
+            'major' => 'S1 Ilmu Komputer',
+        ]);
+        DB::table('internships')->insert([
+            'student_id' => $studentTwo->id,
+            'company_id' => $companyId,
+            'type' => 'individual',
+            'title' => 'KP Periode 2',
+            'start_date' => '2026-06-01',
+            'end_date' => '2026-08-31',
+            'academic_year' => '2025/2026',
+            'kp_period' => 2,
+            'status' => 'completed',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.pengguna.index', ['academic_year' => '2026/2027', 'kp_period' => 1]))
+            ->assertOk()
+            ->assertSee('Peserta Join Periode 1')
+            ->assertDontSee('Alumni Join Periode 2');
+
+        $this->actingAs($admin)
+            ->get(route('admin.pengguna.index', ['academic_year' => '2025/2026', 'kp_period' => 2]))
+            ->assertOk()
+            ->assertSee('Alumni Join Periode 2')
+            ->assertDontSee('Peserta Join Periode 1');
     }
 
     /**

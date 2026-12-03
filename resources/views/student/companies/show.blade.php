@@ -3,11 +3,18 @@
 @section('title', $company->name . ' - Detail & Pengalaman KP')
 
 @section('content')
-<div style="margin-bottom: 20px;">
-    <a href="{{ route('mahasiswa.companies.index') }}" style="font-size: 13px; color: var(--brand-primary); font-weight: 500; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;">
-        <iconify-icon icon="lucide:chevron-left" width="16" height="16"></iconify-icon>
-        <span>Kembali ke Katalog Perusahaan</span>
+<div class="student-page-header-inline" style="margin-bottom: 20px;">
+    <a href="{{ route('mahasiswa.companies.index') }}" class="student-back-button" aria-label="Kembali ke Katalog Perusahaan">
+        <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
     </a>
+    <div>
+        <h2 style="font-size: 22px; font-weight: 700; color: var(--text-main); margin: 0; line-height: 1.3;">
+            Detail Perusahaan &amp; Pengalaman KP
+        </h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
+            Informasi profil instansi, kuota penerimaan, dan rekam jejak pengalaman alumni.
+        </p>
+    </div>
 </div>
 
 <!-- HEADER PERUSAHAAN & KUOTA -->

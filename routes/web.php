@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\PeopleController as AdminPeopleController;
+use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\WorkflowController as AdminWorkflowController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Student\DashboardController as StudentDashboardControll
 use App\Http\Controllers\Student\ExperienceController as StudentExperienceController;
 use App\Http\Controllers\Student\LogbookController as StudentLogbookController;
 use App\Http\Controllers\Student\NotificationController as StudentNotificationController;
+use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 use App\Http\Controllers\Student\ReportController as StudentReportController;
 use App\Http\Controllers\Student\SidangController as StudentSidangController;
 use Illuminate\Support\Facades\Route;
@@ -117,8 +119,6 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/kelompok', [AdminWorkflowController::class, 'groups'])
             ->name('groups.index');
-        Route::post('/kelompok', [AdminWorkflowController::class, 'storeGroup'])
-            ->name('groups.store');
         Route::post('/kelompok/{internship}/pembimbing', [AdminWorkflowController::class, 'assignSupervisor'])
             ->whereNumber('internship')
             ->name('groups.assign-supervisor');
@@ -159,6 +159,16 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('/pengalaman/{experience}/validasi', [AdminWorkflowController::class, 'validateExperience'])
             ->whereNumber('experience')
             ->name('experiences.validate');
+
+        // Profil Admin
+        Route::get('/profil', [AdminProfileController::class, 'index'])
+            ->name('profile.index');
+        Route::put('/profil', [AdminProfileController::class, 'update'])
+            ->name('profile.update');
+        Route::post('/profil/foto', [AdminProfileController::class, 'updateAvatar'])
+            ->name('profile.avatar');
+        Route::delete('/profil/foto', [AdminProfileController::class, 'destroyAvatar'])
+            ->name('profile.avatar.destroy');
     });
 
 Route::middleware(['auth', 'role:student'])
@@ -213,6 +223,12 @@ Route::middleware(['auth', 'role:student'])
         Route::delete('/notifikasi/{notification}', [StudentNotificationController::class, 'destroy'])
             ->whereNumber('notification')
             ->name('notifications.destroy');
+
+        // Profil Mahasiswa
+        Route::get('/profil', [StudentProfileController::class, 'index'])->name('profile.index');
+        Route::put('/profil', [StudentProfileController::class, 'update'])->name('profile.update');
+        Route::post('/profil/foto', [StudentProfileController::class, 'updateAvatar'])->name('profile.avatar');
+        Route::delete('/profil/foto', [StudentProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
     });
 
 Route::middleware(['auth', 'role:supervisor'])
@@ -238,6 +254,15 @@ Route::middleware(['auth', 'role:supervisor'])
         Route::get('/bimbingan/{internship}', [DosenBimbinganController::class, 'show'])
             ->whereNumber('internship')
             ->name('students.show');
+        Route::get('/bimbingan/{internship}/logbook', [DosenBimbinganController::class, 'logbook'])
+            ->whereNumber('internship')
+            ->name('students.logbook');
+        Route::get('/bimbingan/{internship}/laporan', [DosenBimbinganController::class, 'reports'])
+            ->whereNumber('internship')
+            ->name('students.reports');
+        Route::get('/bimbingan/{internship}/sidang', [DosenBimbinganController::class, 'sidang'])
+            ->whereNumber('internship')
+            ->name('students.sidang');
 
         // Logbook
         Route::get('/logbook', [DosenLogbookController::class, 'index'])
@@ -268,4 +293,8 @@ Route::middleware(['auth', 'role:supervisor'])
             ->name('profile.index');
         Route::put('/profil', [DosenProfileController::class, 'update'])
             ->name('profile.update');
+        Route::post('/profil/foto', [DosenProfileController::class, 'updateAvatar'])
+            ->name('profile.avatar');
+        Route::delete('/profil/foto', [DosenProfileController::class, 'destroyAvatar'])
+            ->name('profile.avatar.destroy');
     });

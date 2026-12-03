@@ -233,21 +233,18 @@
 @section('content')
 <div class="application-container">
 
-    <div style="margin-bottom: 24px;">
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-            <a href="{{ route('mahasiswa.dashboard') }}" style="display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: #64748b; text-decoration: none;">
-                <iconify-icon icon="lucide:arrow-left" width="14" height="14"></iconify-icon>
-                <span>Dashboard</span>
-            </a>
-            <span style="font-size: 12px; color: #cbd5e1;">/</span>
-            <span style="font-size: 12.5px; color: #2563eb; font-weight: 500;">Pengajuan Kesiapan KP</span>
+    <div class="student-page-header-inline" style="margin-bottom: 24px;">
+        <a href="{{ route('mahasiswa.dashboard') }}" class="student-back-button" aria-label="Kembali ke Dashboard">
+            <iconify-icon icon="lucide:chevron-left" width="24" height="24" aria-hidden="true"></iconify-icon>
+        </a>
+        <div>
+            <h2 style="font-size: clamp(19px, 4.5vw, 22px); font-weight: 700; color: var(--text-main); margin: 0; line-height: 1.3;">
+                Form Pengajuan Kesiapan Kuliah Praktik & Surat Pengantar
+            </h2>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
+                Tuliskan instansi tujuan, tentukan rencana periode pelaksanaan, dan ajukan permohonan surat pengantar resmi ke jurusan.
+            </p>
         </div>
-        <h2 style="font-size: clamp(19px, 4.5vw, 22px); font-weight: 700; color: var(--text-main); margin: 0; line-height: 1.3;">
-            Form Pengajuan Kesiapan Kuliah Praktik & Surat Pengantar
-        </h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 0;">
-            Tuliskan instansi tujuan, tentukan rencana periode pelaksanaan, dan ajukan permohonan surat pengantar resmi ke jurusan.
-        </p>
     </div>
 
     <!-- PANDUAN ALUR & BATAS KUOTA (BISA DISEMBUNYIKAN / DITAMPILKAN) -->
@@ -766,6 +763,52 @@
                     </h3>
                 </div>
 
+                @php
+                    $selectedAcademicYear = old('academic_year', $currentPeriod['academic_year'] ?? \App\Support\KpPeriod::current()['academic_year']);
+                    $selectedKpPeriod = (int) old('kp_period', $currentPeriod['kp_period'] ?? \App\Support\KpPeriod::current()['kp_period']);
+                    $suggestedDates = \App\Support\KpPeriod::suggestedDateRange($selectedAcademicYear, $selectedKpPeriod);
+                @endphp
+
+                <div class="form-grid-2col" style="margin-bottom: 14px;">
+                    <div>
+                        <label for="academic_year" style="font-weight: 600; font-size: 13.5px; display: block; margin-bottom: 6px; color: var(--text-main);">
+                            Tahun Pelajaran <span style="color: #ef4444;">*</span>
+                        </label>
+                        <select
+                            name="academic_year"
+                            id="academic_year"
+                            required
+                            onchange="applySuggestedKpDates()"
+                            style="width: 100%; padding: 11px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; background: #ffffff;"
+                        >
+                            @foreach (($academicYearOptions ?? \App\Support\KpPeriod::academicYearOptions()) as $yearOption)
+                                <option value="{{ $yearOption }}" {{ $selectedAcademicYear === $yearOption ? 'selected' : '' }}>
+                                    TA {{ $yearOption }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="kp_period" style="font-weight: 600; font-size: 13.5px; display: block; margin-bottom: 6px; color: var(--text-main);">
+                            Periode KP <span style="color: #ef4444;">*</span>
+                        </label>
+                        <select
+                            name="kp_period"
+                            id="kp_period"
+                            required
+                            onchange="applySuggestedKpDates()"
+                            style="width: 100%; padding: 11px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; background: #ffffff;"
+                        >
+                            @foreach (($periodOptions ?? \App\Support\KpPeriod::periodOptions()) as $periodNum => $periodText)
+                                <option value="{{ $periodNum }}" {{ $selectedKpPeriod === (int) $periodNum ? 'selected' : '' }}>
+                                    {{ $periodText }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
                 <div class="form-grid-2col">
                     <div>
                         <label for="start_date" style="font-weight: 600; font-size: 13.5px; display: block; margin-bottom: 6px; color: var(--text-main);">
@@ -775,7 +818,7 @@
                             type="date"
                             name="start_date"
                             id="start_date"
-                            value="{{ old('start_date') }}"
+                            value="{{ old('start_date', $suggestedDates['start_date']) }}"
                             required
                             style="width: 100%; padding: 11px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px;"
                         >
@@ -789,11 +832,15 @@
                             type="date"
                             name="end_date"
                             id="end_date"
-                            value="{{ old('end_date') }}"
+                            value="{{ old('end_date', $suggestedDates['end_date']) }}"
                             required
                             style="width: 100%; padding: 11px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px;"
                         >
                     </div>
+                </div>
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 8px; display: flex; align-items: center; gap: 5px;">
+                    <iconify-icon icon="lucide:calendar-range" width="14" height="14" style="color: #2563eb; flex-shrink: 0;"></iconify-icon>
+                    <span>Periode 1 dilaksanakan pada Desember–Februari, sedangkan Periode 2 pada Juni–Agustus tahun pelajaran terkait.</span>
                 </div>
             </div>
 
@@ -895,5 +942,34 @@
             });
         }
     });
+
+    function applySuggestedKpDates() {
+        const yearEl = document.getElementById('academic_year');
+        const periodEl = document.getElementById('kp_period');
+        const startEl = document.getElementById('start_date');
+        const endEl = document.getElementById('end_date');
+
+        if (!yearEl || !periodEl || !startEl || !endEl) {
+            return;
+        }
+
+        const parts = yearEl.value.split('/');
+        if (parts.length !== 2) {
+            return;
+        }
+
+        const startYear = parseInt(parts[0], 10);
+        const endYear = parseInt(parts[1], 10);
+        const period = parseInt(periodEl.value, 10);
+
+        if (period === 2) {
+            startEl.value = endYear + '-06-01';
+            endEl.value = endYear + '-08-31';
+        } else {
+            const febEnd = new Date(endYear, 2, 0).getDate();
+            startEl.value = startYear + '-12-01';
+            endEl.value = endYear + '-02-' + String(febEnd).padStart(2, '0');
+        }
+    }
 </script>
 @endsection

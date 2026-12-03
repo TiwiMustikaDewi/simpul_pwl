@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\KpPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -17,11 +18,73 @@ class PeopleController extends Controller
 {
     private const MANAGED_ROLES = ['student', 'supervisor'];
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $people = User::query()
+        $existingYears = DB::table('internships')
+            ->whereNotNull('academic_year')
+            ->distinct()
+            ->pluck('academic_year');
+        $academicYearOptions = KpPeriod::academicYearOptions($existingYears);
+        $periodOptions = KpPeriod::periodOptions();
+
+        $requestedYear = trim((string) $request->query('academic_year', 'all'));
+        $yearFilter = ($requestedYear !== 'all' && preg_match('/^\d{4}\/\d{4}$/', $requestedYear) === 1)
+            ? $requestedYear
+            : 'all';
+
+        $requestedPeriod = (string) $request->query('kp_period', 'all');
+        $periodFilter = in_array($requestedPeriod, ['1', '2'], true) ? (int) $requestedPeriod : null;
+
+        $requestedRole = (string) $request->query('role', 'all');
+        $roleFilter = in_array($requestedRole, ['all', ...self::MANAGED_ROLES], true) ? $requestedRole : 'all';
+
+        $search = trim((string) $request->query('q', ''));
+
+        $peopleQuery = User::query()
             ->with(['student', 'supervisor'])
-            ->whereIn('role', self::MANAGED_ROLES)
+            ->whereIn('role', self::MANAGED_ROLES);
+
+        if ($roleFilter !== 'all') {
+            $peopleQuery->where('role', $roleFilter);
+        }
+
+        if ($search !== '') {
+            $searchTerm = '%'.$search.'%';
+            $peopleQuery->where(function ($q) use ($searchTerm): void {
+                $q->whereRaw('LOWER(users.name) LIKE LOWER(?)', [$searchTerm])
+                    ->orWhereHas('student', fn ($sq) => $sq->whereRaw('LOWER(npm) LIKE LOWER(?)', [$searchTerm]))
+                    ->orWhereHas('supervisor', fn ($supq) => $supq->whereRaw('LOWER(nip) LIKE LOWER(?)', [$searchTerm]));
+            });
+        }
+
+        if ($yearFilter !== 'all' || $periodFilter !== null) {
+            $peopleQuery->where(function ($q) use ($yearFilter, $periodFilter): void {
+                $q->whereHas('student.internships', function ($iq) use ($yearFilter, $periodFilter): void {
+                    if ($yearFilter !== 'all') {
+                        $iq->where('academic_year', $yearFilter);
+                    }
+                    if ($periodFilter !== null) {
+                        $iq->where('kp_period', $periodFilter);
+                    }
+                })->orWhereHas('student.memberGroups.internships', function ($iq) use ($yearFilter, $periodFilter): void {
+                    if ($yearFilter !== 'all') {
+                        $iq->where('academic_year', $yearFilter);
+                    }
+                    if ($periodFilter !== null) {
+                        $iq->where('kp_period', $periodFilter);
+                    }
+                })->orWhereHas('supervisor.internships', function ($iq) use ($yearFilter, $periodFilter): void {
+                    if ($yearFilter !== 'all') {
+                        $iq->where('academic_year', $yearFilter);
+                    }
+                    if ($periodFilter !== null) {
+                        $iq->where('kp_period', $periodFilter);
+                    }
+                });
+            });
+        }
+
+        $people = $peopleQuery
             ->orderBy('role')
             ->orderBy('name')
             ->get();
@@ -32,6 +95,12 @@ class PeopleController extends Controller
             'description' => 'Kelola profil, status KP, dan akses akun mahasiswa serta dosen pembimbing.',
             'people' => $people,
             'studentStatuses' => Student::STATUSES,
+            'academicYearOptions' => $academicYearOptions,
+            'periodOptions' => $periodOptions,
+            'yearFilter' => $yearFilter,
+            'periodFilter' => $periodFilter,
+            'roleFilter' => $roleFilter,
+            'search' => $search,
         ]);
     }
 

@@ -42,15 +42,15 @@
 
             <div class="form-grid">
                 <label class="form-field">
-                    <span>Nama perusahaan / instansi</span>
+                    <span>Nama perusahaan / instansi <span class="required-star" aria-hidden="true">*</span></span>
                     <input class="form-control" type="text" name="name" value="{{ old('name', $company->name) }}" required maxlength="255">
                 </label>
                 <label class="form-field">
-                    <span>Kota</span>
+                    <span>Kota <span class="required-star" aria-hidden="true">*</span></span>
                     <input class="form-control" type="text" name="city" value="{{ old('city', $company->city) }}" required maxlength="255">
                 </label>
                 <label class="form-field form-field-wide">
-                    <span>Alamat</span>
+                    <span>Alamat <span class="required-star" aria-hidden="true">*</span></span>
                     <textarea class="form-control" name="address" rows="4" required maxlength="5000">{{ old('address', $company->address) }}</textarea>
                 </label>
                 <label class="form-field form-field-wide">

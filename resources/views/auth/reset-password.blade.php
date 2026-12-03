@@ -141,6 +141,12 @@
             margin-bottom: 7px;
         }
 
+        .required-star {
+            color: #ef4444;
+            font-weight: 700;
+            margin-left: 2px;
+        }
+
         .field input {
             width: 100%;
             height: 45px;
@@ -243,8 +249,11 @@
     <main class="main">
         <section class="card">
 
-            <a href="{{ route('login') }}" class="back-link">
-                ← Kembali ke login
+            <a href="{{ route('login') }}" class="back-link" style="display: inline-flex; align-items: center; gap: 6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>Kembali ke login</span>
             </a>
 
             <h1>Buat Kata Sandi Baru</h1>
@@ -273,7 +282,7 @@
                 >
 
                 <div class="field">
-                    <label for="email">Alamat Email</label>
+                    <label for="email">Alamat Email <span class="required-star" aria-hidden="true">*</span></label>
 
                     <input
                         type="email"
@@ -287,7 +296,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="password">Kata Sandi Baru</label>
+                    <label for="password">Kata Sandi Baru <span class="required-star" aria-hidden="true">*</span></label>
 
                     <input
                         type="password"
@@ -306,7 +315,7 @@
 
                 <div class="field">
                     <label for="password_confirmation">
-                        Konfirmasi Kata Sandi
+                        Konfirmasi Kata Sandi <span class="required-star" aria-hidden="true">*</span>
                     </label>
 
                     <input

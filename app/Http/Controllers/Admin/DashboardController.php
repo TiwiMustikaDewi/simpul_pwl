@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\KpPeriod;
+use App\Support\LogbookTrend;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $period = now()->year;
+        $currentPeriod = KpPeriod::current();
+        $period = $currentPeriod['label'];
 
         $stats = [
             'students' => DB::table('students')->count(),
@@ -63,12 +66,38 @@ class DashboardController extends Controller
                 'companies.name as company_name',
             ]);
 
+        // Tren aktivitas logbook 6 bulan terakhir (data nyata)
+        $trendData = LogbookTrend::build(
+            DB::table('internship_logs')->get(['date', 'status'])
+        );
+        $monthlyLogTrend = $trendData['monthlyLogTrend'];
+        $logSummary = $trendData['logSummary'];
+
+        // Sebaran pendaftar / peserta KP per instansi
+        $companyDistribution = DB::table('companies')
+            ->leftJoin('internships', 'internships.company_id', '=', 'companies.id')
+            ->groupBy('companies.id', 'companies.name', 'companies.city')
+            ->select([
+                'companies.id',
+                'companies.name',
+                'companies.city',
+                DB::raw('COUNT(internships.id) as total_internships'),
+                DB::raw("COUNT(CASE WHEN internships.status IN ('approved', 'in_progress', 'completed') THEN 1 END) as active_internships"),
+            ])
+            ->orderByDesc('total_internships')
+            ->orderBy('companies.name')
+            ->limit(6)
+            ->get();
+
         return view('admin.dashboard', compact(
             'period',
             'stats',
             'statusCounts',
             'sidang',
-            'experiences'
+            'experiences',
+            'monthlyLogTrend',
+            'logSummary',
+            'companyDistribution'
         ));
     }
 }

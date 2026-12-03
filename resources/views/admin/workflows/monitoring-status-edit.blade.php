@@ -56,7 +56,7 @@
                 @method('PATCH')
 
                 <label class="form-field">
-                    <span>Status KP</span>
+                    <span>Status KP <span class="required-star" aria-hidden="true">*</span></span>
                     <select class="form-control" name="status" required>
                         @foreach ($statusOptions as $value => $label)
                             <option value="{{ $value }}" @selected(old('status', $internship->status) === $value)>

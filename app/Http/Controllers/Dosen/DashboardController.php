@@ -3,37 +3,18 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Dosen\Concerns\ResolvesSupervisor;
+use App\Support\LogbookTrend;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    protected function getSupervisor(): object
-    {
-        $userId = Auth::id();
-        $supervisor = DB::table('supervisors')->where('user_id', $userId)->first();
-
-        if (! $supervisor) {
-            $id = DB::table('supervisors')->insertGetId([
-                'user_id' => $userId,
-                'nip' => '19800101'.str_pad((string) $userId, 6, '0', STR_PAD_LEFT),
-                'department' => 'Ilmu Komputer',
-                'phone' => '08123456789',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $supervisor = DB::table('supervisors')->where('id', $id)->first();
-        }
-
-        return $supervisor;
-    }
+    use ResolvesSupervisor;
 
     public function index(): View
     {
         $supervisor = $this->getSupervisor();
-        $period = now()->year;
 
         $myInternshipIds = DB::table('internships')
             ->where('supervisor_id', $supervisor->id)
@@ -72,25 +53,15 @@ class DashboardController extends Controller
             ->map(fn ($total) => (int) $total)
             ->all();
 
-        // 5 Mahasiswa bimbingan terbaru
-        $recentStudents = DB::table('internships')
-            ->join('students', 'students.id', '=', 'internships.student_id')
-            ->join('users', 'users.id', '=', 'students.user_id')
-            ->join('companies', 'companies.id', '=', 'internships.company_id')
-            ->where('internships.supervisor_id', $supervisor->id)
-            ->orderByDesc('internships.updated_at')
-            ->limit(5)
-            ->get([
-                'internships.id',
-                'internships.title',
-                'internships.type',
-                'internships.status',
-                'internships.start_date',
-                'internships.end_date',
-                'users.name as student_name',
-                'students.npm',
-                'companies.name as company_name',
-            ]);
+        // Tren aktivitas logbook mahasiswa bimbingan (6 bulan terakhir)
+        $logRows = $myInternshipIds->isEmpty()
+            ? collect()
+            : DB::table('internship_logs')
+                ->whereIn('internship_id', $myInternshipIds)
+                ->get(['date', 'status']);
+        $logTrendData = LogbookTrend::build($logRows, 6);
+        $monthlyLogTrend = $logTrendData['monthlyLogTrend'];
+        $logSummary = $logTrendData['logSummary'];
 
         // 5 Logbook yang menunggu pemeriksaan
         $pendingLogs = DB::table('internship_logs')
@@ -136,7 +107,7 @@ class DashboardController extends Controller
             ->join('users', 'users.id', '=', 'students.user_id')
             ->where('internships.supervisor_id', $supervisor->id)
             ->whereIn('sidang_kps.status', ['submitted', 'scheduled'])
-            ->orderByRaw('sidang_kps.sidang_date IS NULL')
+            ->orderByRaw('CASE WHEN sidang_kps.sidang_date IS NULL THEN 1 ELSE 0 END')
             ->orderBy('sidang_kps.sidang_date')
             ->limit(5)
             ->get([
@@ -151,10 +122,10 @@ class DashboardController extends Controller
 
         return view('dosen.dashboard', compact(
             'supervisor',
-            'period',
             'stats',
             'statusCounts',
-            'recentStudents',
+            'monthlyLogTrend',
+            'logSummary',
             'pendingLogs',
             'pendingReports',
             'upcomingSidang'

@@ -52,6 +52,7 @@
         </div>
 
         <div class="workflow-meta">
+            <span>ID Pengajuan: {{ \App\Support\ApplicationCode::format((int) $application->id, $application->application_code) }}</span>
             <span>Perusahaan: {{ $application->company_name }}</span>
             <span>{{ $application->type === 'group' ? 'Kelompok' : 'Individu' }}</span>
             <span>{{ $application->start_date }} – {{ $application->end_date }}</span>
