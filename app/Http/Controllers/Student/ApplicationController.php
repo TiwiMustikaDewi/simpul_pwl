@@ -16,10 +16,102 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ApplicationController extends Controller
 {
+    public function edit(Internship $internship): View
+    {
+        $student = Auth::user()->student;
+        abort_if(! $student || ($internship->student_id !== $student->id && ! $internship->group?->members()->where('student_id', $student->id)->exists()), 403, 'Akses tidak sah.');
+        abort_if($internship->status !== 'pending', 403, 'Hanya pengajuan yang masih menunggu pemeriksaan yang dapat diubah.');
+
+        $internship->load(['company', 'group.leader.user', 'group.members.student.user']);
+        $currentPeriod = [
+            'academic_year' => $internship->academic_year,
+            'kp_period' => $internship->kp_period,
+        ];
+        $suggestedDates = [
+            'start_date' => $internship->start_date?->format('Y-m-d'),
+            'end_date' => $internship->end_date?->format('Y-m-d'),
+        ];
+
+        return view('student.applications.create', [
+            'student' => $student,
+            'existingCompanies' => Company::orderBy('name')->get(),
+            'prefillCompany' => $internship->company,
+            'selectedCompanyName' => $internship->company->name,
+            'availableStudents' => Student::with('user')->where('id', '!=', $student->id)->get(),
+            'currentPeriod' => $currentPeriod,
+            'academicYearOptions' => KpPeriod::academicYearOptions(),
+            'periodOptions' => KpPeriod::periodOptions(),
+            'suggestedDates' => $suggestedDates,
+            'editInternship' => $internship,
+        ]);
+    }
+
+    public function update(Request $request, Internship $internship): RedirectResponse
+    {
+        $student = Auth::user()->student;
+        abort_if(! $student || ($internship->student_id !== $student->id && ! $internship->group?->members()->where('student_id', $student->id)->exists()), 403, 'Akses tidak sah.');
+        abort_if($internship->status !== 'pending', 403, 'Hanya pengajuan yang masih menunggu pemeriksaan yang dapat diubah.');
+
+        $validated = $request->validate([
+            'company_name' => ['required', 'string', 'max:255'],
+            'company_city' => ['required', 'string', 'max:255'],
+            'company_address' => ['nullable', 'string', 'max:500'],
+            'company_contact' => ['nullable', 'string', 'max:255'],
+            'type' => ['required', Rule::in([$internship->type])],
+            'title' => ['nullable', 'string', 'max:255'],
+            'academic_year' => ['nullable', 'regex:/^\d{4}\/\d{4}$/'],
+            'kp_period' => ['nullable', 'integer', 'in:1,2'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after:start_date'],
+        ]);
+
+        $companyName = trim($validated['company_name']);
+        $company = Company::whereRaw('LOWER(name) = ?', [mb_strtolower($companyName)])->first();
+        if (! $company) {
+            $company = Company::create([
+                'name' => $companyName,
+                'city' => trim($validated['company_city']),
+                'address' => trim($validated['company_address'] ?? 'Alamat sesuai pengajuan mahasiswa'),
+                'contact_person' => trim($validated['company_contact'] ?? 'Divisi HR / Pembimbing Lapangan'),
+                'phone' => '-',
+            ]);
+        }
+
+        $period = KpPeriod::resolve(
+            $validated['start_date'],
+            $validated['academic_year'] ?? null,
+            isset($validated['kp_period']) ? (int) $validated['kp_period'] : null
+        );
+        $quota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
+        $quotaAvailable = $validated['type'] === 'group'
+            ? $quota['can_accept_group']
+            : $quota['can_accept_individual'];
+
+        if (! $quotaAvailable) {
+            return back()->withInput()->withErrors([
+                'company_name' => 'Kuota instansi pada periode yang dipilih tidak mencukupi untuk jenis pengajuan ini.',
+            ]);
+        }
+
+        $internship->update([
+            'company_id' => $company->id,
+            'type' => $validated['type'],
+            'title' => trim((string) ($validated['title'] ?? '')) ?: $internship->title,
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
+            'academic_year' => $period['academic_year'],
+            'kp_period' => $period['kp_period'],
+        ]);
+
+        return redirect()->route('mahasiswa.dashboard')->with('success', 'Berkas pengajuan KP berhasil diperbarui.');
+    }
+
     /**
      * Tampilkan form pengajuan kesiapan KP.
      */
@@ -33,8 +125,10 @@ class ApplicationController extends Controller
         }
 
         // Cek apakah mahasiswa sedang memiliki pengajuan aktif / berjalan
-        $existing = Internship::where('student_id', $student->id)
-            ->orWhereHas('group.members', fn ($q) => $q->where('student_id', $student->id))
+        $existing = Internship::where(function ($query) use ($student): void {
+            $query->where('student_id', $student->id)
+                ->orWhereHas('group.members', fn ($memberQuery) => $memberQuery->where('student_id', $student->id));
+        })
             ->whereIn('status', ['pending', 'approved', 'in_progress'])
             ->first();
 
@@ -113,6 +207,66 @@ class ApplicationController extends Controller
             'member_ids.*' => ['exists:students,id'],
         ]);
 
+        if ($validated['type'] === 'group') {
+            $memberNpms = collect($validated['members'] ?? [])
+                ->pluck('npm')
+                ->map(fn (?string $npm): string => trim((string) $npm))
+                ->filter()
+                ->values();
+            $leaderNpm = trim($validated['leader_npm']);
+
+            if ($memberNpms->contains($student->npm)
+                || $memberNpms->contains($leaderNpm)
+                || $memberNpms->duplicates()->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'members' => 'NPM anggota tidak boleh sama dengan ketua atau berulang dalam satu kelompok.',
+                ]);
+            }
+
+            $leaderHasActiveInternship = Student::query()
+                ->where('npm', $leaderNpm)
+                ->where('id', '!=', $student->id)
+                ->where(function ($query): void {
+                    $query->whereHas('internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']))
+                        ->orWhereHas('memberGroups.internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']));
+                })
+                ->exists();
+
+            if ($leaderHasActiveInternship) {
+                throw ValidationException::withMessages([
+                    'leader_npm' => 'Ketua kelompok sudah terdaftar pada pengajuan KP aktif.',
+                ]);
+            }
+
+            $registeredMembers = Student::query()
+                ->whereIn('npm', $memberNpms)
+                ->where(function ($query): void {
+                    $query->whereHas('internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']))
+                        ->orWhereHas('memberGroups.internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']));
+                })
+                ->pluck('npm');
+
+            if ($registeredMembers->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'members' => 'Salah satu anggota sudah terdaftar pada pengajuan KP aktif dan tidak dapat ditambahkan.',
+                ]);
+            }
+
+            $registeredMemberIds = Student::query()
+                ->whereIn('id', $validated['member_ids'] ?? [])
+                ->where(function ($query): void {
+                    $query->whereHas('internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']))
+                        ->orWhereHas('memberGroups.internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']));
+                })
+                ->exists();
+
+            if ($registeredMemberIds) {
+                throw ValidationException::withMessages([
+                    'member_ids' => 'Mahasiswa yang dipilih sudah terdaftar pada pengajuan KP aktif.',
+                ]);
+            }
+        }
+
         $companyName = trim($validated['company_name']);
 
         // Cari atau buat instansi baru secara otomatis
@@ -176,15 +330,8 @@ class ApplicationController extends Controller
                     $cleanName = trim($name);
                     $cleanMajor = trim($major);
 
-                    $existing = Student::where('npm', $cleanNpm)->first();
+                    $existing = Student::with('user')->where('npm', $cleanNpm)->first();
                     if ($existing) {
-                        if ($cleanName && $existing->user) {
-                            $existing->user->update(['name' => $cleanName]);
-                        }
-                        if ($cleanMajor) {
-                            $existing->update(['major' => $cleanMajor]);
-                        }
-
                         return $existing;
                     }
 
@@ -339,7 +486,12 @@ class ApplicationController extends Controller
         }
 
         $company = $internship->company;
-        $quota = $company->fresh()->quota_info;
+        $period = KpPeriod::resolve(
+            $internship->start_date?->format('Y-m-d'),
+            $internship->academic_year,
+            $internship->kp_period ? (int) $internship->kp_period : null
+        );
+        $quota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
 
         // Cek apakah kuota sudah penuh sebelum konfirmasi ini
         if ($internship->type === 'group' && ! $quota['can_accept_group']) {
@@ -366,7 +518,7 @@ class ApplicationController extends Controller
             );
         }
 
-        DB::transaction(function () use ($internship, $company, $user) {
+        DB::transaction(function () use ($internship, $company, $user, $period): void {
             // Ubah status mahasiswa menjadi approved / diterima
             $internship->update([
                 'status' => 'approved',
@@ -381,12 +533,14 @@ class ApplicationController extends Controller
             ]);
 
             // Cek apakah kuota instansi sekarang menjadi PENUH
-            $freshQuota = $company->fresh()->quota_info;
+            $freshQuota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
             if ($freshQuota['is_full']) {
                 // Otomatis ubah status pendaftar lain di instansi ini yang masih pending menjadi rejected
                 $otherPendingInternships = Internship::where('company_id', $company->id)
                     ->where('id', '!=', $internship->id)
                     ->where('status', 'pending')
+                    ->where('academic_year', $period['academic_year'])
+                    ->where('kp_period', $period['kp_period'])
                     ->get();
 
                 foreach ($otherPendingInternships as $other) {

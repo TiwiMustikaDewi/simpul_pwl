@@ -121,15 +121,34 @@ class LogbookController extends Controller
             abort(403);
         }
 
+        if ($log->status !== 'revision') {
+            return back()->with('error', 'Hanya logbook yang diminta untuk diperbaiki yang dapat diubah.');
+        }
+
         $validated = $request->validate([
+            'date' => ['required', 'date'],
             'activity' => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'description' => ['required', 'string', 'max:5000'],
+            'output' => ['required', 'string', 'max:5000'],
+            'obstacle' => ['nullable', 'string', 'max:5000'],
+            'solution' => ['nullable', 'string', 'max:5000'],
+            'documentation_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
+            'documentation_url' => ['nullable', 'url:http,https', 'max:2048'],
         ]);
 
+        $documentationPath = $log->documentation_path;
+        if ($request->hasFile('documentation_file')) {
+            $documentationPath = $request->file('documentation_file')->store('logbooks', 'public');
+        }
+
         $log->update([
-            'activity' => $validated['activity'],
-            'description' => $validated['description'],
-            'status' => 'submitted', // Re-submitted for review
+            ...$validated,
+            'documentation_path' => $documentationPath,
+            'documentation_url' => $validated['documentation_url'] ?? null,
+            'status' => 'submitted',
+            'supervisor_note' => null,
         ]);
 
         return back()->with('success', 'Perbaikan catatan logbook berhasil disimpan.');

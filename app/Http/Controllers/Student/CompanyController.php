@@ -22,9 +22,10 @@ class CompanyController extends Controller
 
         if ($search) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('city', 'ilike', "%{$search}%")
-                    ->orWhere('address', 'ilike', "%{$search}%");
+                $pattern = '%'.mb_strtolower($search).'%';
+                $q->whereRaw('LOWER(name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(city) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(address) LIKE ?', [$pattern]);
             });
         }
 

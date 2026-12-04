@@ -326,8 +326,15 @@
 
     <!-- MAIN FORM -->
     <div class="panel" style="padding: 30px 32px; border-radius: 16px;">
-        <form action="{{ route('mahasiswa.applications.store') }}" method="POST" id="formPengajuan">
+        <form action="{{ isset($editInternship) ? route('mahasiswa.applications.update', $editInternship) : route('mahasiswa.applications.store') }}" method="POST" id="formPengajuan">
             @csrf
+            @if (isset($editInternship))
+                @method('PUT')
+                <input type="hidden" name="type" value="{{ $editInternship->type }}">
+                <div style="margin-bottom: 18px; padding: 12px 16px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e40af; font-size: 13px;">
+                    Anda sedang mengubah pengajuan KP yang masih menunggu pemeriksaan.
+                </div>
+            @endif
 
             <!-- SECTION 1: TIPE PENDAFTARAN -->
             <div style="margin-bottom: 28px;">
@@ -339,8 +346,8 @@
                 </div>
 
                 <div class="form-grid-2col">
-                    <label style="display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border: 2px solid {{ old('type', 'individual') === 'individual' ? 'var(--brand-primary)' : 'var(--border-color)' }}; background: {{ old('type', 'individual') === 'individual' ? '#f0f7ff' : '#ffffff' }}; border-radius: 14px; cursor: pointer; transition: all .2s;" id="labelIndividu">
-                        <input type="radio" name="type" value="individual" {{ old('type', 'individual') === 'individual' ? 'checked' : '' }} onchange="toggleType('individual')" style="margin-top: 3px;">
+                    <label style="display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border: 2px solid {{ old('type', $editInternship->type ?? 'individual') === 'individual' ? 'var(--brand-primary)' : 'var(--border-color)' }}; background: {{ old('type', $editInternship->type ?? 'individual') === 'individual' ? '#f0f7ff' : '#ffffff' }}; border-radius: 14px; cursor: pointer; transition: all .2s;" id="labelIndividu">
+                        <input type="radio" name="type" value="individual" {{ old('type', $editInternship->type ?? 'individual') === 'individual' ? 'checked' : '' }} onchange="toggleType('individual')" {{ isset($editInternship) ? 'disabled' : '' }} style="margin-top: 3px;">
                         <div>
                             <div style="font-weight: 700; font-size: 14px; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
                                 <iconify-icon icon="lucide:user" width="16" height="16" style="color: #2563eb;"></iconify-icon>
@@ -352,8 +359,8 @@
                         </div>
                     </label>
 
-                    <label style="display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border: 2px solid {{ old('type') === 'group' ? 'var(--brand-primary)' : 'var(--border-color)' }}; background: {{ old('type') === 'group' ? '#f0f7ff' : '#ffffff' }}; border-radius: 14px; cursor: pointer; transition: all .2s;" id="labelKelompok">
-                        <input type="radio" name="type" value="group" {{ old('type') === 'group' ? 'checked' : '' }} onchange="toggleType('group')" style="margin-top: 3px;">
+                    <label style="display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border: 2px solid {{ old('type', $editInternship->type ?? 'individual') === 'group' ? 'var(--brand-primary)' : 'var(--border-color)' }}; background: {{ old('type', $editInternship->type ?? 'individual') === 'group' ? '#f0f7ff' : '#ffffff' }}; border-radius: 14px; cursor: pointer; transition: all .2s;" id="labelKelompok">
+                        <input type="radio" name="type" value="group" {{ old('type', $editInternship->type ?? 'individual') === 'group' ? 'checked' : '' }} onchange="toggleType('group')" {{ isset($editInternship) ? 'disabled' : '' }} style="margin-top: 3px;">
                         <div>
                             <div style="font-weight: 700; font-size: 14px; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
                                 <iconify-icon icon="lucide:users" width="16" height="16" style="color: #2563eb;"></iconify-icon>
@@ -368,7 +375,8 @@
             </div>
 
             <!-- SECTION KHUSUS KELOMPOK -->
-            <div id="sectionKelompok" style="display: {{ old('type') === 'group' ? 'block' : 'none' }}; background: #f8fbff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 20px; margin-bottom: 28px;">
+            @if (! isset($editInternship))
+            <div id="sectionKelompok" style="display: {{ old('type', $editInternship->type ?? 'individual') === 'group' ? 'block' : 'none' }}; background: #f8fbff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 20px; margin-bottom: 28px;">
                 <h4 style="font-size: 14px; font-weight: 700; color: #1e40af; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
                     <iconify-icon icon="lucide:users" width="18" height="18"></iconify-icon>
                     <span>Formulir Anggota Kelompok KP</span>
@@ -682,6 +690,11 @@
                     </div>
                 </div>
             </div>
+            @else
+                <div style="margin-bottom: 28px; padding: 12px 16px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e40af; font-size: 13px;">
+                    Data ketua dan anggota kelompok tetap mengikuti pengajuan awal.
+                </div>
+            @endif
 
             <!-- SECTION 2: MENULIS SENDIRI INSTANSI KP -->
             <div style="margin-bottom: 28px; padding-top: 4px; border-top: 1px solid var(--border-color);">
@@ -766,7 +779,12 @@
                 @php
                     $selectedAcademicYear = old('academic_year', $currentPeriod['academic_year'] ?? \App\Support\KpPeriod::current()['academic_year']);
                     $selectedKpPeriod = (int) old('kp_period', $currentPeriod['kp_period'] ?? \App\Support\KpPeriod::current()['kp_period']);
-                    $suggestedDates = \App\Support\KpPeriod::suggestedDateRange($selectedAcademicYear, $selectedKpPeriod);
+                    $suggestedDates = isset($editInternship)
+                        ? [
+                            'start_date' => $editInternship->start_date?->format('Y-m-d'),
+                            'end_date' => $editInternship->end_date?->format('Y-m-d'),
+                        ]
+                        : \App\Support\KpPeriod::suggestedDateRange($selectedAcademicYear, $selectedKpPeriod);
                 @endphp
 
                 <div class="form-grid-2col" style="margin-bottom: 14px;">

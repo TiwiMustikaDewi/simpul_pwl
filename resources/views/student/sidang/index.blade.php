@@ -25,6 +25,17 @@
         margin-bottom: 20px;
     }
 
+    .sidang-submit-button:disabled,
+    .sidang-submit-button:disabled:hover {
+        background: #e2e8f0;
+        color: #64748b !important;
+        border: 1px solid #cbd5e1;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+        opacity: 1;
+    }
+
     @media (max-width: 1024px) {
         .sidang-main-layout {
             grid-template-columns: 1fr;
@@ -136,24 +147,24 @@
 
                         <div style="display: flex; flex-direction: column; gap: 10px;">
                             <!-- ITEM 1: LOGBOOK -->
-                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: {{ $requirements['logs_approved'] ? '#f0fdf4' : '#fffbeb' }}; border: 1px solid {{ $requirements['logs_approved'] ? '#bbf7d0' : '#fde68a' }}; border-radius: 10px;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
-                                    <iconify-icon icon="lucide:check-circle" width="18" height="18" style="color: #16a34a;"></iconify-icon>
+                                    <iconify-icon icon="{{ $requirements['logs_approved'] ? 'lucide:check-circle' : 'lucide:clock-3' }}" width="18" height="18" style="color: {{ $requirements['logs_approved'] ? '#16a34a' : '#d97706' }};"></iconify-icon>
                                     <div style="font-size: 13px; font-weight: 600; color: #166534;">Logbook Aktivitas Kerja Harian ({{ $internship->logs->count() }} kegiatan)</div>
                                 </div>
-                                <span style="font-size: 11px; font-weight: 500; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 6px;">
-                                    Memenuhi Syarat
+                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['logs_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['logs_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
+                                    {{ $requirements['logs_approved'] ? 'Disetujui pembimbing' : 'Belum semua disetujui' }}
                                 </span>
                             </div>
 
                             <!-- ITEM 2: LAPORAN AKHIR -->
-                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: {{ $requirements['report_approved'] ? '#f0fdf4' : '#fffbeb' }}; border: 1px solid {{ $requirements['report_approved'] ? '#bbf7d0' : '#fde68a' }}; border-radius: 10px;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
-                                    <iconify-icon icon="lucide:check-circle" width="18" height="18" style="color: #16a34a;"></iconify-icon>
+                                    <iconify-icon icon="{{ $requirements['report_approved'] ? 'lucide:check-circle' : 'lucide:clock-3' }}" width="18" height="18" style="color: {{ $requirements['report_approved'] ? '#16a34a' : '#d97706' }};"></iconify-icon>
                                     <div style="font-size: 13px; font-weight: 600; color: #166534;">Naskah Laporan Akhir KP</div>
                                 </div>
-                                <span style="font-size: 11px; font-weight: 500; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 6px;">
-                                    Tersedia
+                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['report_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['report_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
+                                    {{ $requirements['report_approved'] ? 'Disetujui pembimbing' : 'Belum disetujui' }}
                                 </span>
                             </div>
 
@@ -163,8 +174,8 @@
                                     <iconify-icon icon="lucide:check-circle" width="18" height="18" style="color: #16a34a;"></iconify-icon>
                                     <div style="font-size: 13px; font-weight: 600; color: #166534;">Validasi Pembimbing Jurusan</div>
                                 </div>
-                                <span style="font-size: 11px; font-weight: 500; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 6px;">
-                                    Tervalidasi
+                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['report_approved'] && $requirements['logs_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['report_approved'] && $requirements['logs_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
+                                    {{ $requirements['report_approved'] && $requirements['logs_approved'] ? 'Persyaratan disetujui' : 'Menunggu persetujuan dosen' }}
                                 </span>
                             </div>
                         </div>
@@ -318,7 +329,7 @@
                         </div>
 
                         <div style="display: flex; justify-content: flex-end;">
-                            <button type="submit" class="btn-brand" style="padding: 12px 28px; font-size: 13.5px;">
+                            <button type="submit" class="btn-brand sidang-submit-button" style="padding: 12px 28px; font-size: 13.5px;" @if (! $requirementsMet) disabled aria-disabled="true" @endif>
                                 <iconify-icon icon="lucide:send" width="16" height="16"></iconify-icon>
                                 <span>Ajukan Pendaftaran Sidang Sekarang</span>
                             </button>

@@ -186,6 +186,12 @@ Route::middleware(['auth', 'role:student'])
         // Pengajuan Kesiapan KP
         Route::get('/pengajuan', [StudentApplicationController::class, 'create'])->name('applications.create');
         Route::post('/pengajuan', [StudentApplicationController::class, 'store'])->name('applications.store');
+        Route::get('/pengajuan/{internship}/ubah', [StudentApplicationController::class, 'edit'])
+            ->whereNumber('internship')
+            ->name('applications.edit');
+        Route::put('/pengajuan/{internship}', [StudentApplicationController::class, 'update'])
+            ->whereNumber('internship')
+            ->name('applications.update');
         Route::post('/pengajuan/{internship}/konfirmasi-diterima', [StudentApplicationController::class, 'confirmAcceptance'])
             ->whereNumber('internship')
             ->name('applications.confirm-acceptance');

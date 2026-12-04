@@ -458,7 +458,7 @@
                     @endphp
 
                     @if ($substage === 'pending_verification')
-                        <a href="{{ route('mahasiswa.applications.create') }}" class="btn-outline-custom">
+                        <a href="{{ route('mahasiswa.applications.edit', $internship) }}" class="btn-outline-custom">
                             <iconify-icon icon="lucide:file-edit" width="16" height="16"></iconify-icon>
                             <span>Ubah Berkas Pengajuan</span>
                         </a>

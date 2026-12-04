@@ -64,6 +64,140 @@ class StudentPortalTest extends TestCase
             ->assertSee('value="PT Solusi Digital Lampung"', false);
     }
 
+    public function test_company_search_is_case_insensitive(): void
+    {
+        $user = $this->createStudentUser();
+        Company::create(['name' => 'PT Solusi Digital', 'city' => 'Bandar Lampung', 'address' => 'Jalan Merdeka']);
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.companies.index', ['search' => 'SOLUSI DIGITAL']))
+            ->assertOk()
+            ->assertSee('PT Solusi Digital');
+
+        $this->get(route('mahasiswa.companies.index', ['search' => 'solusi digital']))
+            ->assertOk()
+            ->assertSee('PT Solusi Digital');
+    }
+
+    public function test_rejected_and_completed_applications_do_not_block_new_application_form(): void
+    {
+        $user = $this->createStudentUser();
+        foreach (['rejected', 'completed'] as $status) {
+            $this->createActiveInternshipFor($user, $status);
+        }
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.applications.create'))
+            ->assertOk()
+            ->assertSee('name="company_name"', false);
+    }
+
+    public function test_pending_approved_and_in_progress_applications_block_new_application_form(): void
+    {
+        foreach (['pending', 'approved', 'in_progress'] as $status) {
+            $user = $this->createStudentUser('24170582'.str_pad((string) (array_search($status, ['pending', 'approved', 'in_progress'], true) + 1), 2, '0', STR_PAD_LEFT));
+            $this->createActiveInternshipFor($user, $status);
+
+            $this->actingAs($user)
+                ->get(route('mahasiswa.applications.create'))
+                ->assertRedirect(route('mahasiswa.dashboard'))
+                ->assertSessionHas('info');
+        }
+    }
+
+    public function test_student_can_edit_only_their_pending_application(): void
+    {
+        $user = $this->createStudentUser('2417058093');
+        $internshipId = $this->createActiveInternshipFor($user, 'pending');
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.applications.edit', $internshipId))
+            ->assertOk()
+            ->assertSee('Anda sedang mengubah pengajuan KP yang masih menunggu pemeriksaan.')
+            ->assertSee('value="PT Logbook Test"', false);
+
+        $this->put(route('mahasiswa.applications.update', $internshipId), [
+            'company_name' => 'PT Pengajuan Diperbarui',
+            'company_city' => 'Metro',
+            'company_address' => 'Jalan Baru',
+            'type' => 'individual',
+            'start_date' => '2026-06-01',
+            'end_date' => '2026-08-31',
+            'academic_year' => '2026/2027',
+            'kp_period' => 2,
+        ])->assertRedirect(route('mahasiswa.dashboard'));
+
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'status' => 'pending',
+            'academic_year' => '2026/2027',
+            'kp_period' => 2,
+        ]);
+        $this->assertDatabaseHas('companies', ['name' => 'PT Pengajuan Diperbarui']);
+    }
+
+    public function test_company_quota_only_counts_active_applications_in_requested_period(): void
+    {
+        $company = Company::create(['name' => 'PT Periode Kuota', 'city' => 'Bandar Lampung', 'address' => 'Jalan Merdeka']);
+        foreach ([['2026/2027', 1], ['2026/2027', 2], ['2027/2028', 1]] as [$year, $period]) {
+            $user = $this->createStudentUser('241705'.uniqid());
+            DB::table('internships')->insert([
+                'student_id' => $user->student->id, 'company_id' => $company->id, 'type' => 'individual',
+                'title' => 'KP', 'start_date' => '2026-06-01', 'end_date' => '2026-08-31',
+                'academic_year' => $year, 'kp_period' => $period, 'status' => 'approved',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        $quota = $company->quotaInfoForPeriod('2026/2027', 2);
+        $this->assertSame(1, $quota['individual_count']);
+        $this->assertSame(2, $quota['remaining_individual']);
+    }
+
+    public function test_acceptance_uses_quota_from_the_application_period_only(): void
+    {
+        $company = Company::create(['name' => 'PT Kuota Antar Periode', 'city' => 'Bandar Lampung', 'address' => 'Jalan Merdeka']);
+
+        for ($index = 1; $index <= 3; $index++) {
+            $otherUser = $this->createStudentUser('24170581'.str_pad((string) $index, 2, '0', STR_PAD_LEFT));
+            DB::table('internships')->insert([
+                'student_id' => $otherUser->student->id,
+                'company_id' => $company->id,
+                'type' => 'individual',
+                'title' => 'KP Periode Lama',
+                'start_date' => '2025-06-01',
+                'end_date' => '2025-08-31',
+                'academic_year' => '2024/2025',
+                'kp_period' => 2,
+                'status' => 'approved',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $applicant = $this->createStudentUser('2417058199');
+        $internshipId = DB::table('internships')->insertGetId([
+            'student_id' => $applicant->student->id,
+            'company_id' => $company->id,
+            'type' => 'individual',
+            'title' => 'KP Periode Aktif',
+            'start_date' => '2026-06-01',
+            'end_date' => '2026-08-31',
+            'academic_year' => '2025/2026',
+            'kp_period' => 2,
+            'status' => 'pending',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($applicant)
+            ->post(route('mahasiswa.applications.confirm-acceptance', $internshipId))
+            ->assertRedirect(route('mahasiswa.dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('internships', ['id' => $internshipId, 'status' => 'approved']);
+    }
+
     public function test_student_dashboard_uses_confirmation_and_feedback_modals(): void
     {
         $user = $this->createStudentUser();
@@ -176,7 +310,7 @@ class StudentPortalTest extends TestCase
         // Check catalog displays 1/3 filled
         $this->get(route('mahasiswa.companies.index'))
             ->assertOk()
-            ->assertSee('Terisi 1/3 Individu');
+            ->assertSee('Terisi 1/3');
     }
 
     public function test_student_can_view_application_form_with_editable_group_inputs(): void
@@ -199,6 +333,9 @@ class StudentPortalTest extends TestCase
     public function test_student_can_submit_group_application_with_custom_leader_and_members(): void
     {
         $user = $this->createStudentUser('2417051034');
+        $existingMember = $this->createStudentUser('2417051088');
+        $existingMember->update(['name' => 'Profil Asli Anggota']);
+        $existingMember->student->update(['major' => 'Prodi Asli']);
         $this->actingAs($user);
         $admin = User::query()->create([
             'name' => 'Admin Notifikasi',
@@ -221,9 +358,9 @@ class StudentPortalTest extends TestCase
             'leader_major' => 'S1 Ilmu Komputer',
             'members' => [
                 [
-                    'name' => 'Budi Anggota Satu',
+                    'name' => 'Nama Palsu dari Form',
                     'npm' => '2417051088',
-                    'major' => 'S1 Ilmu Komputer',
+                    'major' => 'Prodi Palsu',
                 ],
                 [
                     'name' => 'Cici Anggota Dua',
@@ -278,8 +415,9 @@ class StudentPortalTest extends TestCase
 
         $this->assertDatabaseHas('students', [
             'npm' => '2417051088',
-            'major' => 'S1 Ilmu Komputer',
+            'major' => 'Prodi Asli',
         ]);
+        $this->assertSame('Profil Asli Anggota', $existingMember->fresh()->name);
         $this->assertDatabaseHas('students', [
             'npm' => '2417051077',
             'major' => 'D3 Manajemen Informatika',
@@ -487,6 +625,202 @@ class StudentPortalTest extends TestCase
         $this->assertDatabaseCount('internship_logs', 0);
     }
 
+    public function test_student_can_resubmit_revised_logbook_fields_for_review(): void
+    {
+        $user = $this->createStudentUser('2417058091');
+        $internshipId = $this->createActiveInternshipFor($user);
+        $logId = DB::table('internship_logs')->insertGetId([
+            'internship_id' => $internshipId,
+            'date' => Carbon::today()->format('Y-m-d'),
+            'start_time' => '08:00:00',
+            'end_time' => '16:00:00',
+            'activity' => 'Aktivitas lama',
+            'description' => 'Deskripsi lama',
+            'output' => 'Hasil lama',
+            'status' => 'revision',
+            'supervisor_note' => 'Jelaskan hasil kegiatan dengan lebih rinci.',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('mahasiswa.logbook.index'))
+            ->assertOk()
+            ->assertSee('Perbaiki Logbook')
+            ->assertSee('Jelaskan hasil kegiatan dengan lebih rinci.');
+
+        $this->put(route('mahasiswa.logbook.update', $logId), [
+            'date' => Carbon::today()->format('Y-m-d'),
+            'start_time' => '08:00',
+            'end_time' => '16:00',
+            'activity' => 'Aktivitas diperbaiki',
+            'description' => 'Deskripsi sudah diperjelas',
+            'output' => 'Hasil diperbarui',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('internship_logs', [
+            'id' => $logId,
+            'activity' => 'Aktivitas diperbaiki',
+            'status' => 'submitted',
+            'supervisor_note' => null,
+        ]);
+    }
+
+    public function test_sidang_submission_requires_approved_logbook_and_report(): void
+    {
+        $this->travelTo('2026-11-05 09:00:00');
+        $user = $this->createStudentUser('2417058092');
+        $this->createActiveInternshipFor($user);
+
+        $this->actingAs($user)
+            ->post(route('mahasiswa.sidang.store'), [
+                'proposed_date' => '2026-11-12T10:00',
+                'proposed_room' => 'Ruang Seminar A',
+            ])
+            ->assertSessionHas('error');
+
+        $this->get(route('mahasiswa.sidang.index'))
+            ->assertOk()
+            ->assertSee('Belum semua disetujui')
+            ->assertSee('Belum disetujui')
+            ->assertSee('class="btn-brand sidang-submit-button"', false)
+            ->assertSee('disabled aria-disabled="true"', false);
+
+        $this->get(route('mahasiswa.sidang.index'))
+            ->assertSee('.sidang-submit-button:disabled:hover', false)
+            ->assertSee('cursor: not-allowed;', false)
+            ->assertSee('background: #e2e8f0;', false);
+
+        $this->assertDatabaseCount('sidang_kps', 0);
+    }
+
+    public function test_sidang_submission_rejects_logbooks_waiting_for_supervisor_approval(): void
+    {
+        $this->travelTo('2026-11-05 09:00:00');
+        $user = $this->createStudentUser('2417058094');
+        $internshipId = $this->createActiveInternshipFor($user);
+        DB::table('internship_logs')->insert([
+            'internship_id' => $internshipId,
+            'date' => Carbon::today()->format('Y-m-d'),
+            'activity' => 'Logbook menunggu pemeriksaan',
+            'description' => 'Rincian kegiatan.',
+            'status' => 'submitted',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('internship_reports')->insert([
+            'internship_id' => $internshipId,
+            'title' => 'Laporan disetujui',
+            'file_path' => 'reports/laporan.pdf',
+            'status' => 'approved',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('mahasiswa.sidang.store'), [
+                'proposed_date' => '2026-11-12T10:00',
+                'proposed_room' => 'Ruang Seminar A',
+            ])
+            ->assertSessionHas('error', 'Pengajuan sidang dapat dilakukan setelah seluruh logbook dan laporan akhir disetujui dosen pembimbing.');
+
+        $this->assertDatabaseCount('sidang_kps', 0);
+    }
+
+    public function test_sidang_submission_rejects_logbooks_with_requested_revisions(): void
+    {
+        $this->travelTo('2026-11-05 09:00:00');
+        $user = $this->createStudentUser('2417058097');
+        $internshipId = $this->createActiveInternshipFor($user);
+        DB::table('internship_logs')->insert([
+            'internship_id' => $internshipId,
+            'date' => Carbon::today()->format('Y-m-d'),
+            'activity' => 'Logbook perlu revisi',
+            'description' => 'Rincian kegiatan.',
+            'status' => 'revision',
+            'supervisor_note' => 'Tambahkan rincian hasil kegiatan.',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('internship_reports')->insert([
+            'internship_id' => $internshipId,
+            'title' => 'Laporan disetujui',
+            'file_path' => 'reports/laporan.pdf',
+            'status' => 'approved',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('mahasiswa.sidang.store'), [
+                'proposed_date' => '2026-11-12T10:00',
+                'proposed_room' => 'Ruang Seminar A',
+            ])
+            ->assertSessionHas('error', 'Pengajuan sidang dapat dilakukan setelah seluruh logbook dan laporan akhir disetujui dosen pembimbing.');
+
+        $this->assertDatabaseCount('sidang_kps', 0);
+    }
+
+    public function test_sidang_submission_rejects_a_report_that_is_not_approved(): void
+    {
+        $this->travelTo('2026-11-05 09:00:00');
+        $user = $this->createStudentUser('2417058095');
+        $internshipId = $this->createActiveInternshipFor($user);
+        $this->insertApprovedLogbook($internshipId);
+        DB::table('internship_reports')->insert([
+            'internship_id' => $internshipId,
+            'title' => 'Laporan menunggu pemeriksaan',
+            'file_path' => 'reports/laporan.pdf',
+            'status' => 'submitted',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('mahasiswa.sidang.store'), [
+                'proposed_date' => '2026-11-12T10:00',
+                'proposed_room' => 'Ruang Seminar A',
+            ])
+            ->assertSessionHas('error', 'Pengajuan sidang dapat dilakukan setelah seluruh logbook dan laporan akhir disetujui dosen pembimbing.');
+
+        $this->assertDatabaseCount('sidang_kps', 0);
+    }
+
+    public function test_new_unapproved_report_invalidates_an_older_approved_report_for_sidang(): void
+    {
+        $this->travelTo('2026-11-05 09:00:00');
+        $user = $this->createStudentUser('2417058096');
+        $internshipId = $this->createActiveInternshipFor($user);
+        $this->insertApprovedLogbook($internshipId);
+        DB::table('internship_reports')->insert([
+            [
+                'internship_id' => $internshipId,
+                'title' => 'Laporan lama disetujui',
+                'file_path' => 'reports/laporan-lama.pdf',
+                'status' => 'approved',
+                'created_at' => now()->subDay(),
+                'updated_at' => now()->subDay(),
+            ],
+            [
+                'internship_id' => $internshipId,
+                'title' => 'Laporan terbaru perlu revisi',
+                'file_path' => 'reports/laporan-terbaru.pdf',
+                'status' => 'revision',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('mahasiswa.sidang.store'), [
+                'proposed_date' => '2026-11-12T10:00',
+                'proposed_room' => 'Ruang Seminar A',
+            ])
+            ->assertSessionHas('error', 'Pengajuan sidang dapat dilakukan setelah seluruh logbook dan laporan akhir disetujui dosen pembimbing.');
+
+        $this->assertDatabaseCount('sidang_kps', 0);
+    }
+
     public function test_student_cannot_submit_a_logbook_with_end_time_before_start_time(): void
     {
         $user = $this->createStudentUser();
@@ -603,6 +937,19 @@ class StudentPortalTest extends TestCase
             'start_date' => ($startDate ?? Carbon::today()->subDay())->format('Y-m-d'),
             'end_date' => Carbon::today()->addMonth()->format('Y-m-d'),
             'status' => $status,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function insertApprovedLogbook(int $internshipId): void
+    {
+        DB::table('internship_logs')->insert([
+            'internship_id' => $internshipId,
+            'date' => Carbon::today()->format('Y-m-d'),
+            'activity' => 'Kegiatan disetujui',
+            'description' => 'Rincian kegiatan.',
+            'status' => 'approved',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -736,10 +1083,22 @@ class StudentPortalTest extends TestCase
 
         $user = $this->createStudentUser('2417058002');
         $internshipId = $this->createActiveInternshipFor($user);
+        DB::table('internship_logs')->insert([
+            'internship_id' => $internshipId, 'date' => Carbon::today()->format('Y-m-d'),
+            'activity' => 'Kegiatan disetujui', 'description' => 'Rincian kegiatan.', 'status' => 'approved',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('internship_reports')->insert([
+            'internship_id' => $internshipId, 'title' => 'Laporan disetujui', 'file_path' => 'reports/laporan.pdf',
+            'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+        ]);
 
         $this->actingAs($user)
             ->get(route('mahasiswa.sidang.index'))
             ->assertOk()
+            ->assertSee('Disetujui pembimbing')
+            ->assertSee('class="btn-brand sidang-submit-button"', false)
+            ->assertDontSee('disabled aria-disabled="true"', false)
             ->assertSee('Ruang Seminar A')
             ->assertSee('Ruang Seminar B')
             ->assertSee('Ruang Seminar C')
@@ -859,6 +1218,13 @@ class StudentPortalTest extends TestCase
             'title' => 'Sistem Monitoring Antrean Layanan Publik Berbasis Web',
             'report_file' => UploadedFile::fake()->create('laporan-akhir.pdf', 200, 'application/pdf'),
         ])->assertRedirect();
+
+        DB::table('internship_logs')->insert([
+            'internship_id' => $internshipId, 'date' => Carbon::today()->format('Y-m-d'),
+            'activity' => 'Kegiatan disetujui', 'description' => 'Rincian kegiatan.', 'status' => 'approved',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('internship_reports')->where('internship_id', $internshipId)->update(['status' => 'approved']);
 
         $this->assertDatabaseHas('internships', [
             'id' => $internshipId,

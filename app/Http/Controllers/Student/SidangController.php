@@ -30,6 +30,7 @@ class SidangController extends Controller
                 'company',
                 'supervisor.user',
                 'reports' => fn ($q) => $q->orderByDesc('created_at')->orderByDesc('id'),
+                'logs',
                 'sidang',
             ])
                 ->where(function ($q) use ($student): void {
@@ -47,6 +48,11 @@ class SidangController extends Controller
             }
         }
 
+        $requirements = $internship
+            ? $this->sidangRequirements($internship)
+            : ['logs_approved' => false, 'report_approved' => false];
+        $requirementsMet = $requirements['logs_approved'] && $requirements['report_approved'];
+
         $rooms = SidangSchedule::rooms();
         $upcomingBookings = SidangSchedule::upcomingBookings($sidang?->id);
         $bookedSlots = $upcomingBookings->map(fn (object $booking): array => [
@@ -59,6 +65,8 @@ class SidangController extends Controller
             'internship' => $internship,
             'sidang' => $sidang,
             'displayTitle' => $displayTitle,
+            'requirements' => $requirements,
+            'requirementsMet' => $requirementsMet,
             'rooms' => $rooms,
             'upcomingBookings' => $upcomingBookings,
             'bookedSlots' => $bookedSlots,
@@ -76,6 +84,17 @@ class SidangController extends Controller
         })
             ->whereIn('status', ['in_progress', 'completed'])
             ->firstOrFail();
+
+        $internship->load([
+            'logs',
+            'reports' => fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
+        ]);
+        $requirements = $this->sidangRequirements($internship);
+        $requirementsMet = $requirements['logs_approved'] && $requirements['report_approved'];
+
+        if (! $requirementsMet) {
+            return back()->with('error', 'Pengajuan sidang dapat dilakukan setelah seluruh logbook dan laporan akhir disetujui dosen pembimbing.');
+        }
 
         if ($internship->sidang && $internship->sidang->status !== 'rejected') {
             return back()->with('info', 'Pengajuan sidang sudah terdaftar.');
@@ -146,5 +165,17 @@ class SidangController extends Controller
         });
 
         return back()->with('success', 'Pendaftaran sidang KP berhasil diajukan! Usulan jadwal & ruang seminar Anda telah dikirim ke Admin Jurusan untuk di-ACC.');
+    }
+
+    /**
+     * @return array{logs_approved: bool, report_approved: bool}
+     */
+    private function sidangRequirements(Internship $internship): array
+    {
+        return [
+            'logs_approved' => $internship->logs->isNotEmpty()
+                && $internship->logs->every(fn ($log): bool => $log->status === 'approved'),
+            'report_approved' => $internship->reports->first()?->status === 'approved',
+        ];
     }
 }

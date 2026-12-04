@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Support\KpPeriod;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -53,31 +52,21 @@ class Company extends Model
     public function quotaInfoForPeriod(?string $academicYear = null, ?int $kpPeriod = null): array
     {
         // Load active internships (status 'approved' or 'in_progress')
-        $activeInternships = $this->internships()
+        $activeQuery = $this->internships()
             ->with(['student.user', 'group.members.student.user'])
-            ->whereIn('status', ['approved', 'in_progress'])
-            ->get();
+            ->whereIn('status', ['approved', 'in_progress']);
 
-        $pendingInternships = $this->internships()
+        $pendingQuery = $this->internships()
             ->with(['student.user', 'group'])
-            ->where('status', 'pending')
-            ->get();
+            ->where('status', 'pending');
 
         if ($academicYear !== null && $kpPeriod !== null) {
-            $matchesPeriod = static function (Internship $internship) use ($academicYear, $kpPeriod): bool {
-                $resolved = KpPeriod::resolve(
-                    $internship->start_date?->format('Y-m-d'),
-                    $internship->academic_year,
-                    $internship->kp_period ? (int) $internship->kp_period : null
-                );
-
-                return $resolved['academic_year'] === $academicYear
-                    && $resolved['kp_period'] === $kpPeriod;
-            };
-
-            $activeInternships = $activeInternships->filter($matchesPeriod)->values();
-            $pendingInternships = $pendingInternships->filter($matchesPeriod)->values();
+            $activeQuery->where('academic_year', $academicYear)->where('kp_period', $kpPeriod);
+            $pendingQuery->where('academic_year', $academicYear)->where('kp_period', $kpPeriod);
         }
+
+        $activeInternships = $activeQuery->get();
+        $pendingInternships = $pendingQuery->get();
 
         $groupInternship = $activeInternships->firstWhere('type', 'group');
         $individualInternships = $activeInternships->where('type', 'individual');

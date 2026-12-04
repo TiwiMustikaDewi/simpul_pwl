@@ -315,6 +315,26 @@
                                 </td>
                                 <td style="padding: 12px 14px; font-size: 12px; color: {{ $log->supervisor_note ? '#b45309' : '#94a3b8' }};">
                                     {{ $log->supervisor_note ?? 'Belum ada catatan' }}
+                                    @if ($log->status === 'revision')
+                                        <details style="margin-top: 8px;">
+                                            <summary style="cursor: pointer; color: var(--brand-primary); font-weight: 600;">Perbaiki Logbook</summary>
+                                            <form action="{{ route('mahasiswa.logbook.update', $log) }}" method="POST" enctype="multipart/form-data" style="min-width: 240px; margin-top: 8px;">
+                                                @csrf
+                                                @method('PUT')
+                                                <label style="display:block; margin-bottom:6px;">Tanggal<input type="date" name="date" value="{{ old('date', $log->date->format('Y-m-d')) }}" required></label>
+                                                <label style="display:block; margin-bottom:6px;">Aktivitas<input type="text" name="activity" value="{{ old('activity', $log->activity) }}" maxlength="255" required></label>
+                                                <label style="display:block; margin-bottom:6px;">Jam mulai<input type="time" name="start_time" value="{{ old('start_time', $log->start_time ? \Carbon\Carbon::parse($log->start_time)->format('H:i') : '') }}" required></label>
+                                                <label style="display:block; margin-bottom:6px;">Jam selesai<input type="time" name="end_time" value="{{ old('end_time', $log->end_time ? \Carbon\Carbon::parse($log->end_time)->format('H:i') : '') }}" required></label>
+                                                <label style="display:block; margin-bottom:6px;">Deskripsi<textarea name="description" required>{{ old('description', $log->description) }}</textarea></label>
+                                                <label style="display:block; margin-bottom:6px;">Hasil/output<textarea name="output" required>{{ old('output', $log->output) }}</textarea></label>
+                                                <label style="display:block; margin-bottom:6px;">Kendala<textarea name="obstacle">{{ old('obstacle', $log->obstacle) }}</textarea></label>
+                                                <label style="display:block; margin-bottom:6px;">Solusi<textarea name="solution">{{ old('solution', $log->solution) }}</textarea></label>
+                                                <label style="display:block; margin-bottom:6px;">Dokumentasi baru (opsional)<input type="file" name="documentation_file" accept=".jpg,.jpeg,.png,.pdf"></label>
+                                                <label style="display:block; margin-bottom:6px;">Tautan dokumentasi<input type="url" name="documentation_url" value="{{ old('documentation_url', $log->documentation_url) }}"></label>
+                                                <button type="submit" class="btn-brand">Kirim Perbaikan</button>
+                                            </form>
+                                        </details>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
