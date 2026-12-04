@@ -1011,7 +1011,7 @@
                             <label for="major" class="form-label">Program Studi <span class="required-star" aria-hidden="true">*</span></label>
                             <div class="select-wrap">
                                 <select id="major" name="major" class="form-select" required>
-                                    <option value="">Pilih program studi FMIPA</option>
+                                    <option value="">Pilih program studi</option>
                                 </select>
                                 <span class="select-chevron-icon" aria-hidden="true">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1238,17 +1238,11 @@
 
         showStep(currentStep);
 
-        // Daftar program studi khusus FMIPA Universitas Lampung (jenjang D3 dan S1).
+        // Daftar program studi fokus Jurusan Ilmu Komputer FMIPA Universitas Lampung.
         const fmipaPrograms = [
-            "D3 - Manajemen Informatika",
-            "S1 - Biologi",
-            "S1 - Biologi Terapan",
-            "S1 - Fisika",
-            "S1 - Ilmu Komputer",
-            "S1 - Ilmu Komputer PSDKU Way Kanan",
-            "S1 - Kimia",
-            "S1 - Matematika",
-            "S1 - Sistem Informasi"
+            "S1 Ilmu Komputer",
+            "S1 Sistem Informasi",
+            "D3 Manajemen Informatika"
         ];
 
         const majorSelect = document.getElementById('major');
