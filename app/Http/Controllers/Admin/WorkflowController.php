@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\Internship;
 use App\Models\InternshipExperience;
 use App\Models\InternshipReport;
@@ -339,19 +340,152 @@ class WorkflowController extends Controller
             'admin_note.required_if' => 'Catatan wajib diisi saat pengajuan ditolak.',
         ]);
 
-        $updated = DB::table('internships')
-            ->where('id', $internship)
-            ->whereIn('status', ['pending', 'approved', 'rejected'])
-            ->update([
-                'status' => $validated['decision'],
-                'admin_note' => $validated['admin_note'] ?? null,
-                'updated_at' => now(),
+        $application = DB::table('internships')
+            ->join('companies', 'companies.id', '=', 'internships.company_id')
+            ->where('internships.id', $internship)
+            ->first([
+                'internships.id',
+                'internships.student_id',
+                'internships.company_id',
+                'internships.group_id',
+                'internships.type',
+                'internships.status',
+                'internships.application_code',
+                'internships.start_date',
+                'internships.academic_year',
+                'internships.kp_period',
+                'companies.name as company_name',
             ]);
 
-        if ($updated === 0) {
+        abort_if($application === null, 404);
+
+        $result = DB::transaction(function () use ($application, $validated, $internship): string {
+            $company = Company::query()
+                ->whereKey($application->company_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $currentApplication = DB::table('internships')
+                ->where('id', $internship)
+                ->lockForUpdate()
+                ->first();
+
+            abort_if($currentApplication === null, 404);
+
+            if (! in_array($currentApplication->status, ['pending', 'approved', 'rejected'], true)) {
+                return 'not_editable';
+            }
+
+            if ($validated['decision'] === 'approved' && $currentApplication->status !== 'approved') {
+                $hasActiveGroupApplication = $currentApplication->group_id !== null
+                    && DB::table('internships')
+                        ->where('group_id', $currentApplication->group_id)
+                        ->whereIn('status', ['approved', 'in_progress'])
+                        ->exists();
+
+                if (! $hasActiveGroupApplication) {
+                    $period = KpPeriod::resolve(
+                        $currentApplication->start_date,
+                        $currentApplication->academic_year,
+                        $currentApplication->kp_period ? (int) $currentApplication->kp_period : null
+                    );
+                    $quota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
+                    $canAccept = $currentApplication->type === 'group'
+                        ? $quota['can_accept_group']
+                        : $quota['can_accept_individual'];
+
+                    if (! $canAccept) {
+                        return 'quota_full';
+                    }
+                }
+            }
+
+            $studentIds = collect([(int) $currentApplication->student_id]);
+            if ($currentApplication->group_id !== null) {
+                $studentIds = $studentIds->merge(
+                    DB::table('internship_group_members')
+                        ->where('group_id', $currentApplication->group_id)
+                        ->pluck('student_id')
+                        ->map(fn ($studentId): int => (int) $studentId)
+                );
+            }
+            $studentIds = $studentIds->unique()->values();
+
+            $internships = DB::table('internships');
+            if ($currentApplication->group_id !== null) {
+                $internships->where('group_id', $currentApplication->group_id);
+            } else {
+                $internships->where('id', $internship);
+            }
+
+            $internships->whereIn('status', ['pending', 'approved', 'rejected'])
+                ->update([
+                    'status' => $validated['decision'],
+                    'admin_note' => $validated['admin_note'] ?? null,
+                    'updated_at' => now(),
+                ]);
+
+            if ($validated['decision'] === 'approved') {
+                DB::table('students')
+                    ->whereIn('id', $studentIds)
+                    ->update([
+                        'status' => 'kp_aktif',
+                        'updated_at' => now(),
+                    ]);
+            } elseif ($currentApplication->status === 'approved') {
+                foreach ($studentIds as $studentId) {
+                    $hasOtherActiveInternship = DB::table('internships')
+                        ->leftJoin('internship_group_members', 'internship_group_members.group_id', '=', 'internships.group_id')
+                        ->whereIn('internships.status', ['approved', 'in_progress'])
+                        ->where(function ($query) use ($studentId): void {
+                            $query->where('internships.student_id', $studentId)
+                                ->orWhere('internship_group_members.student_id', $studentId);
+                        })
+                        ->exists();
+
+                    if (! $hasOtherActiveInternship) {
+                        DB::table('students')
+                            ->where('id', $studentId)
+                            ->where('status', 'kp_aktif')
+                            ->update([
+                                'status' => 'belum_kp',
+                                'updated_at' => now(),
+                            ]);
+                    }
+                }
+            }
+
+            $studentUserIds = DB::table('students')
+                ->whereIn('id', $studentIds)
+                ->pluck('user_id');
+            $applicationCode = ApplicationCode::format(
+                (int) $currentApplication->id,
+                $currentApplication->application_code
+            );
+            $isApproved = $validated['decision'] === 'approved';
+
+            foreach ($studentUserIds as $studentUserId) {
+                Notification::create([
+                    'user_id' => $studentUserId,
+                    'title' => $isApproved ? 'Pengajuan KP Disetujui' : 'Pengajuan KP Tidak Disetujui',
+                    'message' => $isApproved
+                        ? "Pengajuan KP Anda ({$applicationCode}) di {$application->company_name} telah disetujui Admin."
+                        : "Pengajuan KP Anda ({$applicationCode}) di {$application->company_name} tidak disetujui Admin. Catatan: {$validated['admin_note']}",
+                    'is_read' => false,
+                ]);
+            }
+
+            return 'updated';
+        });
+
+        if ($result === 'not_editable') {
             abort_unless(DB::table('internships')->where('id', $internship)->exists(), 404);
 
             return back()->with('error', 'Keputusan tidak dapat diubah setelah KP berjalan atau selesai.');
+        }
+
+        if ($result === 'quota_full') {
+            return back()->with('error', 'Kuota instansi pada periode pengajuan ini sudah penuh.');
         }
 
         return to_route('admin.applications.index')
@@ -468,6 +602,7 @@ class WorkflowController extends Controller
             ->where('internships.id', $internship)
             ->first([
                 'internships.id',
+                'internships.student_id',
                 'internships.application_code',
                 'internships.group_id',
                 'internships.status',
@@ -500,7 +635,20 @@ class WorkflowController extends Controller
             : 'mahasiswa '.$internshipRecord->student_name.' ('.$applicationCode.')';
         $internshipTitle = $internshipRecord->title ?: 'Kuliah Praktik';
 
-        DB::transaction(function () use ($internshipRecord, $validated, $supervisor, $assignmentTarget, $internshipTitle): void {
+        $studentIds = collect([(int) $internshipRecord->student_id]);
+        if ($internshipRecord->group_id !== null) {
+            $studentIds = $studentIds->merge(
+                DB::table('internship_group_members')
+                    ->where('group_id', $internshipRecord->group_id)
+                    ->pluck('student_id')
+                    ->map(fn ($studentId): int => (int) $studentId)
+            );
+        }
+        $studentUserIds = DB::table('students')
+            ->whereIn('id', $studentIds->unique())
+            ->pluck('user_id');
+
+        DB::transaction(function () use ($internshipRecord, $validated, $supervisor, $assignmentTarget, $internshipTitle, $studentUserIds): void {
             $internships = DB::table('internships')
                 ->whereIn('status', ['approved', 'in_progress']);
 
@@ -522,6 +670,15 @@ class WorkflowController extends Controller
                 'message' => "Admin telah menetapkan Anda sebagai dosen pembimbing untuk {$assignmentTarget} pada KP {$internshipTitle}. Buka menu Mahasiswa Bimbingan untuk melihat detailnya.",
                 'is_read' => false,
             ]);
+
+            foreach ($studentUserIds as $studentUserId) {
+                Notification::create([
+                    'user_id' => $studentUserId,
+                    'title' => 'Pembimbing KP Ditetapkan',
+                    'message' => "Admin telah menetapkan dosen pembimbing untuk {$assignmentTarget} pada KP {$internshipTitle}.",
+                    'is_read' => false,
+                ]);
+            }
         });
 
         return to_route('admin.groups.index')
@@ -774,7 +931,7 @@ class WorkflowController extends Controller
 
     public function sidang(Request $request): View
     {
-        $allowedStatuses = ['all', 'submitted', 'scheduled', 'completed'];
+        $allowedStatuses = ['all', 'submitted', 'scheduled', 'completed', 'rejected'];
         $requestedStatus = (string) $request->query('status', 'all');
         $statusFilter = in_array($requestedStatus, $allowedStatuses, true) ? $requestedStatus : 'all';
 
@@ -788,6 +945,7 @@ class WorkflowController extends Controller
             'submitted' => (int) ($rawCounts['submitted'] ?? 0),
             'scheduled' => (int) ($rawCounts['scheduled'] ?? 0),
             'completed' => (int) ($rawCounts['completed'] ?? 0),
+            'rejected' => (int) ($rawCounts['rejected'] ?? 0),
         ];
 
         $sidangQuery = DB::table('sidang_kps')
@@ -796,7 +954,7 @@ class WorkflowController extends Controller
             ->join('users', 'users.id', '=', 'students.user_id')
             ->join('companies', 'companies.id', '=', 'internships.company_id')
             ->when($statusFilter !== 'all', fn ($q) => $q->where('sidang_kps.status', $statusFilter))
-            ->orderByRaw("CASE sidang_kps.status WHEN 'submitted' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END")
+            ->orderByRaw("CASE sidang_kps.status WHEN 'submitted' THEN 0 WHEN 'scheduled' THEN 1 WHEN 'completed' THEN 2 ELSE 3 END")
             ->orderBy('sidang_kps.sidang_date')
             ->orderByDesc('sidang_kps.created_at');
 
@@ -822,7 +980,7 @@ class WorkflowController extends Controller
         return view('admin.workflow', [
             'section' => 'sidang',
             'title' => 'Sidang KP',
-            'description' => 'ACC usulan jadwal mahasiswa, pantau ketersediaan ruang seminar, dan kunci slot booking sidang KP.',
+            'description' => 'Tinjau usulan jadwal, setujui atau tolak pengajuan sidang, dan pantau ketersediaan ruang seminar.',
             'sidang' => $sidang,
             'statusFilter' => $statusFilter,
             'statusCounts' => $statusCounts,
@@ -888,6 +1046,62 @@ class WorkflowController extends Controller
 
         return to_route('admin.sidang.index')
             ->with('success', 'Jadwal sidang berhasil di-ACC dan slot ruangan telah dibooking.');
+    }
+
+    public function rejectSidang(Request $request, int $sidang): RedirectResponse
+    {
+        $validated = $request->validate([
+            'notes' => ['required', 'string', 'max:1000'],
+        ], [
+            'notes.required' => 'Catatan wajib diisi saat pengajuan sidang ditolak.',
+        ]);
+
+        $existingSidang = DB::table('sidang_kps')
+            ->join('internships', 'internships.id', '=', 'sidang_kps.internship_id')
+            ->join('students', 'students.id', '=', 'internships.student_id')
+            ->where('sidang_kps.id', $sidang)
+            ->first([
+                'sidang_kps.status',
+                'students.user_id as student_user_id',
+            ]);
+
+        abort_if($existingSidang === null, 404);
+
+        if ($existingSidang->status !== 'submitted') {
+            return back()->with('error', 'Pengajuan sidang ini sudah diproses.');
+        }
+
+        $note = trim($validated['notes']);
+        $updated = DB::transaction(function () use ($sidang, $existingSidang, $note): int {
+            $updated = DB::table('sidang_kps')
+                ->where('id', $sidang)
+                ->where('status', 'submitted')
+                ->update([
+                    'status' => 'rejected',
+                    'sidang_date' => null,
+                    'room' => null,
+                    'notes' => $note,
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated > 0) {
+                Notification::create([
+                    'user_id' => $existingSidang->student_user_id,
+                    'title' => 'Pengajuan Sidang KP Ditolak',
+                    'message' => "Pengajuan sidang KP Anda ditolak. Catatan Admin: {$note} Silakan perbaiki dan ajukan kembali.",
+                    'is_read' => false,
+                ]);
+            }
+
+            return $updated;
+        });
+
+        if ($updated === 0) {
+            return back()->with('error', 'Pengajuan sidang ini sudah diproses.');
+        }
+
+        return to_route('admin.sidang.index')
+            ->with('success', 'Pengajuan sidang berhasil ditolak dan catatan telah dikirim kepada mahasiswa.');
     }
 
     public function experiences(Request $request): View
