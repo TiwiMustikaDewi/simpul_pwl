@@ -147,6 +147,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::put('/sidang/{sidang}/jadwal', [AdminWorkflowController::class, 'scheduleSidang'])
             ->whereNumber('sidang')
             ->name('sidang.schedule');
+        Route::patch('/sidang/{sidang}/tolak', [AdminWorkflowController::class, 'rejectSidang'])
+            ->whereNumber('sidang')
+            ->name('sidang.reject');
 
         Route::get('/pengalaman', [AdminWorkflowController::class, 'experiences'])
             ->name('experiences.index');

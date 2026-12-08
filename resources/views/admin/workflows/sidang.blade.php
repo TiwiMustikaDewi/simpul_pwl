@@ -5,6 +5,7 @@
             'submitted' => ['label' => 'Menunggu ACC', 'count' => $statusCounts['submitted']],
             'scheduled' => ['label' => 'Terjadwal', 'count' => $statusCounts['scheduled']],
             'completed' => ['label' => 'Selesai', 'count' => $statusCounts['completed']],
+            'rejected' => ['label' => 'Ditolak', 'count' => $statusCounts['rejected']],
         ] as $key => $pill)
             <a
                 href="{{ route('admin.sidang.index', $key !== 'all' ? ['status' => $key] : []) }}"
@@ -141,6 +142,18 @@
                     </label>
                     <div class="form-field-wide form-actions">
                         <button type="submit" class="btn btn-primary btn-sm">ACC &amp; Booking Jadwal</button>
+                    </div>
+                </form>
+
+                <form action="{{ route('admin.sidang.reject', $item->id) }}" method="POST" class="workflow-form form-grid" style="margin-top: 12px;">
+                    @csrf
+                    @method('PATCH')
+                    <label class="form-field form-field-wide">
+                        <span>Catatan penolakan <span class="required-star" aria-hidden="true">*</span></span>
+                        <textarea class="form-control" name="notes" rows="3" maxlength="1000" required placeholder="Jelaskan perbaikan yang perlu dilakukan mahasiswa.">{{ old('notes') }}</textarea>
+                    </label>
+                    <div class="form-field-wide form-actions">
+                        <button type="submit" class="btn btn-danger btn-sm">Tolak &amp; Kirim Catatan</button>
                     </div>
                 </form>
             @endif
