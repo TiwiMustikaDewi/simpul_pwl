@@ -272,7 +272,9 @@ class DosenWorkflowTest extends TestCase
 
         $this->get(route('dosen.dashboard'))
             ->assertOk()
-            ->assertSee('id="sessionTimeoutModal"', false);
+            ->assertSee('id="sessionTimeoutModal"', false)
+            ->assertSee('data-unread-notification-link', false)
+            ->assertSee('js/unread-notifications.js', false);
     }
 
     public function test_supervisor_can_review_logbook_with_note(): void

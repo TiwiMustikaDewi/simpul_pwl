@@ -78,13 +78,18 @@
                 class="header-icon admin-notification-btn{{ request()->routeIs('admin.notifications.*') ? ' is-active' : '' }}"
                 title="Pusat Notifikasi"
                 aria-label="Pusat Notifikasi"
+                data-unread-notification-link
+                data-unread-notifications-url="{{ route('notifications.unread-count') }}"
+                data-timeout-ms="{{ config('session.lifetime') * 60 * 1000 }}"
             >
                 <iconify-icon icon="lucide:bell" width="20" height="20" aria-hidden="true"></iconify-icon>
-                @if ($unreadNotifCount > 0)
-                    <span class="admin-notification-count">
-                        {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
-                    </span>
-                @endif
+                <span
+                    class="admin-notification-count"
+                    data-unread-notification-count
+                    data-max-count="9"
+                    aria-live="polite"
+                    @if ($unreadNotifCount === 0) hidden @endif
+                >{{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}</span>
             </a>
 
             <a href="{{ route('admin.profile.index') }}" class="header-profile" title="Buka Profil Admin" style="text-decoration: none; color: inherit;">
@@ -387,6 +392,7 @@
 
 @include('partials.simpul-feedback-modal')
 @include('partials.session-timeout')
+<script src="{{ asset('js/unread-notifications.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>

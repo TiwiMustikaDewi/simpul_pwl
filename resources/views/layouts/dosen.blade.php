@@ -436,11 +436,23 @@
         </div>
 
         <div class="header-actions">
-            <a href="{{ route('dosen.notifications.index') }}" class="header-icon{{ request()->routeIs('dosen.notifications.*') ? ' is-active' : '' }}" title="Pusat Notifikasi" aria-label="Pusat Notifikasi">
+            <a
+                href="{{ route('dosen.notifications.index') }}"
+                class="header-icon{{ request()->routeIs('dosen.notifications.*') ? ' is-active' : '' }}"
+                title="Pusat Notifikasi"
+                aria-label="Pusat Notifikasi"
+                data-unread-notification-link
+                data-unread-notifications-url="{{ route('notifications.unread-count') }}"
+                data-timeout-ms="{{ config('session.lifetime') * 60 * 1000 }}"
+            >
                 <iconify-icon icon="lucide:bell" width="20" height="20" aria-hidden="true"></iconify-icon>
-                @if ($unreadNotificationCount > 0)
-                    <span class="dosen-notification-badge">{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>
-                @endif
+                <span
+                    class="dosen-notification-badge"
+                    data-unread-notification-count
+                    data-max-count="99"
+                    aria-live="polite"
+                    @if ($unreadNotificationCount === 0) hidden @endif
+                >{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>
             </a>
 
             <a href="{{ route('dosen.profile.index') }}" class="dosen-header-profile" title="Buka profil dosen">
@@ -556,6 +568,7 @@
 
 @include('partials.simpul-feedback-modal')
 @include('partials.session-timeout')
+<script src="{{ asset('js/unread-notifications.js') }}" defer></script>
 @stack('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {

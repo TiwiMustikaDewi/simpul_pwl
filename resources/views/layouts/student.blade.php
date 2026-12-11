@@ -634,13 +634,19 @@
             <a href="{{ route('mahasiswa.notifications.index') }}"
                class="headbar-notif-btn"
                title="Pusat Notifikasi"
+               aria-label="Pusat Notifikasi"
+               data-unread-notification-link
+               data-unread-notifications-url="{{ route('notifications.unread-count') }}"
+               data-timeout-ms="{{ config('session.lifetime') * 60 * 1000 }}"
                style="position: relative; width: 40px; height: 40px; border-radius: 12px; background: {{ request()->routeIs('mahasiswa.notifications.*') ? '#eff6ff' : '#f8fafc' }}; border: 1px solid {{ request()->routeIs('mahasiswa.notifications.*') ? '#93c5fd' : '#e2e8f0' }}; display: flex; align-items: center; justify-content: center; color: {{ request()->routeIs('mahasiswa.notifications.*') ? '#2563eb' : '#475569' }}; text-decoration: none; transition: all .2s; margin-right: 4px;">
                 <iconify-icon icon="lucide:bell" width="20" height="20"></iconify-icon>
-                @if ($unreadNotifCount > 0)
-                    <span style="position: absolute; top: -3px; right: -3px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #ffffff; box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);">
-                        {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
-                    </span>
-                @endif
+                <span
+                    data-unread-notification-count
+                    data-max-count="9"
+                    aria-live="polite"
+                    @if ($unreadNotifCount === 0) hidden @endif
+                    style="position: absolute; top: -3px; right: -3px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #ffffff; box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);"
+                >{{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}</span>
             </a>
 
             <a href="{{ route('mahasiswa.profile.index') }}" style="display: flex; align-items: center; gap: 12px; text-decoration: none;" title="Buka profil mahasiswa">
@@ -943,6 +949,7 @@
 
 @include('partials.simpul-feedback-modal')
 @include('partials.session-timeout')
+<script src="{{ asset('js/unread-notifications.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>

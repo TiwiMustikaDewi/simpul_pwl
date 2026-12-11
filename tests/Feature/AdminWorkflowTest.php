@@ -34,7 +34,9 @@ class AdminWorkflowTest extends TestCase
             $this->get(route($route))
                 ->assertOk()
                 ->assertSee($content)
-                ->assertSee('id="sessionTimeoutModal"', false);
+                ->assertSee('id="sessionTimeoutModal"', false)
+                ->assertSee('data-unread-notification-link', false)
+                ->assertSee('js/unread-notifications.js', false);
         }
     }
 

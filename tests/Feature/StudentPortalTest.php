@@ -53,7 +53,9 @@ class StudentPortalTest extends TestCase
         $this->get(route('mahasiswa.dashboard'))
             ->assertOk()
             ->assertSee('Tahapan Pelaksanaan KP Kamu')
-            ->assertSee('id="sessionTimeoutModal"', false);
+            ->assertSee('id="sessionTimeoutModal"', false)
+            ->assertSee('data-unread-notification-link', false)
+            ->assertSee('js/unread-notifications.js', false);
 
         $this->get(route('mahasiswa.companies.index'))
             ->assertOk()

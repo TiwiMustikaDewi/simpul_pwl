@@ -60,6 +60,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [AuthController::class, 'dashboard'])
         ->name('dashboard');
 
+    Route::get('/notifications/unread-count', function () {
+        return response()->json([
+            'count' => auth()->user()->notifications()->where('is_read', false)->count(),
+        ]);
+    })->name('notifications.unread-count');
+
     Route::post('/session/heartbeat', function () {
         return response()->noContent();
     })->name('session.heartbeat');
