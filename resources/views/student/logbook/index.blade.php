@@ -11,11 +11,78 @@
         margin-bottom: 14px;
     }
 
+    .logbook-input-grid > div {
+        min-width: 0;
+    }
+
     @media (max-width: 640px) {
         .logbook-input-grid {
             grid-template-columns: 1fr;
             gap: 12px;
         }
+    }
+
+    .logbook-control {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 13px;
+        background: #ffffff;
+        color: var(--text);
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    .logbook-control:focus {
+        outline: none;
+        border-color: var(--brand-primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .logbook-revision-row td {
+        padding: 0 14px 16px;
+        background: #fffbeb;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .logbook-revision-panel {
+        border: 1px solid #fde68a;
+        border-radius: 12px;
+        background: #ffffff;
+        overflow: hidden;
+    }
+
+    .logbook-revision-summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        cursor: pointer;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #1d4ed8;
+        list-style: none;
+    }
+
+    .logbook-revision-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .logbook-revision-body {
+        padding: 16px 18px 18px;
+        border-top: 1px dashed #fde68a;
+        background: #f8fbff;
+    }
+
+    .logbook-field-label {
+        display: block;
+        font-weight: 600;
+        font-size: 12.5px;
+        color: #334155;
+        margin-bottom: 5px;
     }
 </style>
 @endpush
@@ -66,6 +133,17 @@
     </div>
 
     <!-- FORM INPUT LOGBOOK HARIAN -->
+    @if ($internship->status === 'completed')
+        <div class="panel" style="margin-bottom: 24px; background: #ecfdf5; border: 1px solid #a7f3d0;">
+            <h3 style="font-size: 15px; font-weight: 700; color: #065f46; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+                <iconify-icon icon="lucide:lock" width="17" height="17"></iconify-icon>
+                <span>Logbook Ditutup (KP Selesai / Lulus Sidang)</span>
+            </h3>
+            <p style="font-size: 13px; color: #047857; margin: 0;">
+                Pelaksanaan KP Anda sudah berstatus selesai. Anda tetap dapat melihat arsip catatan logbook di bawah ini, namun logbook baru atau perubahan catatan tidak dapat dilakukan lagi.
+            </p>
+        </div>
+    @else
     <div class="panel" style="margin-bottom: 24px;">
         <h3 style="font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
             <iconify-icon icon="lucide:pen-line" width="17" height="17" style="color: var(--brand-primary);"></iconify-icon>
@@ -246,6 +324,7 @@
             </div>
         </form>
     </div>
+    @endif
 
     <!-- DAFTAR LOGBOOK -->
     <div class="panel">
@@ -300,7 +379,7 @@
                                                 <p>{{ $log->solution }}</p>
                                             @endif
                                             @if ($log->documentation_path)
-                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($log->documentation_path) }}" target="_blank" rel="noopener noreferrer">Lihat file dokumentasi</a>
+                                                <a href="{{ \App\Support\UploadStorage::url($log->documentation_path) }}" target="_blank" rel="noopener noreferrer">Lihat file dokumentasi</a>
                                             @endif
                                             @if ($log->documentation_url)
                                                 <a href="{{ $log->documentation_url }}" target="_blank" rel="noopener noreferrer">Buka tautan dokumentasi</a>
@@ -310,33 +389,101 @@
                                 </td>
                                 <td style="padding: 12px 14px; white-space: nowrap;">
                                     <span class="badge-quota {{ $log->status === 'approved' ? 'success' : ($log->status === 'revision' ? 'danger' : 'warning') }}">
-                                        {{ strtoupper($log->status) }}
+                                        {{ [
+                                            'submitted' => 'Menunggu',
+                                            'approved' => 'Disetujui',
+                                            'revision' => 'Perlu Perbaikan',
+                                        ][$log->status] ?? strtoupper($log->status) }}
                                     </span>
                                 </td>
                                 <td style="padding: 12px 14px; font-size: 12px; color: {{ $log->supervisor_note ? '#b45309' : '#94a3b8' }};">
                                     {{ $log->supervisor_note ?? 'Belum ada catatan' }}
-                                    @if ($log->status === 'revision')
-                                        <details style="margin-top: 8px;">
-                                            <summary style="cursor: pointer; color: var(--brand-primary); font-weight: 600;">Perbaiki Logbook</summary>
-                                            <form action="{{ route('mahasiswa.logbook.update', $log) }}" method="POST" enctype="multipart/form-data" style="min-width: 240px; margin-top: 8px;">
-                                                @csrf
-                                                @method('PUT')
-                                                <label style="display:block; margin-bottom:6px;">Tanggal<input type="date" name="date" value="{{ old('date', $log->date->format('Y-m-d')) }}" required></label>
-                                                <label style="display:block; margin-bottom:6px;">Aktivitas<input type="text" name="activity" value="{{ old('activity', $log->activity) }}" maxlength="255" required></label>
-                                                <label style="display:block; margin-bottom:6px;">Jam mulai<input type="time" name="start_time" value="{{ old('start_time', $log->start_time ? \Carbon\Carbon::parse($log->start_time)->format('H:i') : '') }}" required></label>
-                                                <label style="display:block; margin-bottom:6px;">Jam selesai<input type="time" name="end_time" value="{{ old('end_time', $log->end_time ? \Carbon\Carbon::parse($log->end_time)->format('H:i') : '') }}" required></label>
-                                                <label style="display:block; margin-bottom:6px;">Deskripsi<textarea name="description" required>{{ old('description', $log->description) }}</textarea></label>
-                                                <label style="display:block; margin-bottom:6px;">Hasil/output<textarea name="output" required>{{ old('output', $log->output) }}</textarea></label>
-                                                <label style="display:block; margin-bottom:6px;">Kendala<textarea name="obstacle">{{ old('obstacle', $log->obstacle) }}</textarea></label>
-                                                <label style="display:block; margin-bottom:6px;">Solusi<textarea name="solution">{{ old('solution', $log->solution) }}</textarea></label>
-                                                <label style="display:block; margin-bottom:6px;">Dokumentasi baru (opsional)<input type="file" name="documentation_file" accept=".jpg,.jpeg,.png,.pdf"></label>
-                                                <label style="display:block; margin-bottom:6px;">Tautan dokumentasi<input type="url" name="documentation_url" value="{{ old('documentation_url', $log->documentation_url) }}"></label>
-                                                <button type="submit" class="btn-brand">Kirim Perbaikan</button>
-                                            </form>
-                                        </details>
+                                    @if ($log->status === 'revision' && $internship->status !== 'completed')
+                                        <div style="margin-top: 6px;">
+                                            <span style="display: inline-block; font-size: 11px; font-weight: 600; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 2px 8px; border-radius: 999px;">
+                                                Perlu diperbaiki di bawah
+                                            </span>
+                                        </div>
                                     @endif
                                 </td>
                             </tr>
+                            @if ($log->status === 'revision' && $internship->status !== 'completed')
+                                <tr class="logbook-revision-row">
+                                    <td colspan="6">
+                                        <details class="logbook-revision-panel" @if ($errors->any()) open @endif>
+                                            <summary class="logbook-revision-summary">
+                                                <iconify-icon icon="lucide:edit-3" width="15" height="15"></iconify-icon>
+                                                <span>Perbaiki Logbook ({{ $log->date->locale('id')->translatedFormat('d M Y') }} · {{ $log->activity }})</span>
+                                            </summary>
+                                            <div class="logbook-revision-body">
+                                                <form action="{{ route('mahasiswa.logbook.update', $log) }}" method="POST" enctype="multipart/form-data">
+                                                    @csrf
+                                                    @method('PUT')
+
+                                                    <div class="logbook-input-grid">
+                                                        <div>
+                                                            <label for="rev-date-{{ $log->id }}" class="logbook-field-label">Hari &amp; Tanggal <span style="color: #ef4444;">*</span></label>
+                                                            <input id="rev-date-{{ $log->id }}" type="date" name="date" class="logbook-control" value="{{ old('date', $log->date->format('Y-m-d')) }}" required>
+                                                        </div>
+                                                        <div>
+                                                            <label for="rev-activity-{{ $log->id }}" class="logbook-field-label">Ringkasan Kegiatan / Judul Aktivitas <span style="color: #ef4444;">*</span></label>
+                                                            <input id="rev-activity-{{ $log->id }}" type="text" name="activity" class="logbook-control" value="{{ old('activity', $log->activity) }}" maxlength="255" required>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="logbook-input-grid">
+                                                        <div>
+                                                            <label for="rev-start-{{ $log->id }}" class="logbook-field-label">Jam Mulai (WIB) <span style="color: #ef4444;">*</span></label>
+                                                            <input id="rev-start-{{ $log->id }}" type="time" name="start_time" class="logbook-control" value="{{ old('start_time', $log->start_time ? \Carbon\Carbon::parse($log->start_time)->format('H:i') : '') }}" required>
+                                                        </div>
+                                                        <div>
+                                                            <label for="rev-end-{{ $log->id }}" class="logbook-field-label">Jam Selesai (WIB) <span style="color: #ef4444;">*</span></label>
+                                                            <input id="rev-end-{{ $log->id }}" type="time" name="end_time" class="logbook-control" value="{{ old('end_time', $log->end_time ? \Carbon\Carbon::parse($log->end_time)->format('H:i') : '') }}" required>
+                                                        </div>
+                                                    </div>
+
+                                                    <div style="margin-bottom: 14px;">
+                                                        <label for="rev-desc-{{ $log->id }}" class="logbook-field-label">Deskripsi Aktivitas <span style="color: #ef4444;">*</span></label>
+                                                        <textarea id="rev-desc-{{ $log->id }}" name="description" class="logbook-control" rows="3" maxlength="5000" required>{{ old('description', $log->description) }}</textarea>
+                                                    </div>
+
+                                                    <div style="margin-bottom: 14px;">
+                                                        <label for="rev-output-{{ $log->id }}" class="logbook-field-label">Output / Hasil yang Dicapai <span style="color: #ef4444;">*</span></label>
+                                                        <textarea id="rev-output-{{ $log->id }}" name="output" class="logbook-control" rows="2" maxlength="5000" required>{{ old('output', $log->output) }}</textarea>
+                                                    </div>
+
+                                                    <div class="logbook-input-grid">
+                                                        <div>
+                                                            <label for="rev-obstacle-{{ $log->id }}" class="logbook-field-label">Kendala <span style="color: var(--muted);">(Opsional)</span></label>
+                                                            <textarea id="rev-obstacle-{{ $log->id }}" name="obstacle" class="logbook-control" rows="2" maxlength="5000">{{ old('obstacle', $log->obstacle) }}</textarea>
+                                                        </div>
+                                                        <div>
+                                                            <label for="rev-solution-{{ $log->id }}" class="logbook-field-label">Solusi <span style="color: var(--muted);">(Opsional)</span></label>
+                                                            <textarea id="rev-solution-{{ $log->id }}" name="solution" class="logbook-control" rows="2" maxlength="5000">{{ old('solution', $log->solution) }}</textarea>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="logbook-input-grid">
+                                                        <div>
+                                                            <label for="rev-doc-{{ $log->id }}" class="logbook-field-label">Dokumentasi Baru (Opsional)</label>
+                                                            <input id="rev-doc-{{ $log->id }}" type="file" name="documentation_file" class="logbook-control" accept=".jpg,.jpeg,.png,.pdf">
+                                                            <small style="display: block; color: var(--muted); margin-top: 4px;">JPG, PNG, atau PDF; maksimal 10 MB.</small>
+                                                        </div>
+                                                        <div>
+                                                            <label for="rev-url-{{ $log->id }}" class="logbook-field-label">Tautan Dokumentasi</label>
+                                                            <input id="rev-url-{{ $log->id }}" type="url" name="documentation_url" class="logbook-control" value="{{ old('documentation_url', $log->documentation_url) }}" maxlength="2048" placeholder="https://...">
+                                                        </div>
+                                                    </div>
+
+                                                    <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+                                                        <button type="submit" class="btn-brand">Kirim Perbaikan Logbook</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </details>
+                                    </td>
+                                </tr>
+                            @endif
                         @endforeach
                     </tbody>
                 </table>

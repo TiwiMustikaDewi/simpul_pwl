@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Auth;
 
 class Internship extends Model
 {
@@ -28,6 +29,13 @@ class Internship extends Model
         'kp_period',
         'status',
         'admin_note',
+        'student_rejection_reason',
+        'krs_path',
+        'transcript_path',
+        'recommendation_letter_path',
+        'letter_number',
+        'letter_issued_at',
+        'company_confirmed_at',
     ];
 
     protected function casts(): array
@@ -36,6 +44,8 @@ class Internship extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'kp_period' => 'integer',
+            'letter_issued_at' => 'datetime',
+            'company_confirmed_at' => 'datetime',
         ];
     }
 
@@ -117,9 +127,33 @@ class Internship extends Model
         return $this->hasMany(InternshipReport::class);
     }
 
+    public function experiences(): HasMany
+    {
+        return $this->hasMany(InternshipExperience::class);
+    }
+
     public function experience(): HasOne
     {
-        return $this->hasOne(InternshipExperience::class);
+        $studentId = Auth::user()?->student?->id;
+
+        return $this->hasOne(InternshipExperience::class)
+            ->when(
+                $studentId !== null,
+                fn ($query) => $query->where('student_id', $studentId)
+            );
+    }
+
+    public function experienceForStudent(?int $studentId): ?InternshipExperience
+    {
+        if ($studentId === null) {
+            return null;
+        }
+
+        if ($this->relationLoaded('experiences')) {
+            return $this->experiences->firstWhere('student_id', $studentId);
+        }
+
+        return $this->experiences()->where('student_id', $studentId)->first();
     }
 
     public function sidang(): HasOne

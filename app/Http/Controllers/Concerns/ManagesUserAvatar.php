@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Models\User;
+use App\Support\UploadStorage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 trait ManagesUserAvatar
 {
@@ -22,29 +22,26 @@ trait ManagesUserAvatar
     }
 
     /**
-     * Store or remove the user's avatar on the public disk and return the resulting path.
+     * Store or remove the user's avatar on the configured upload disk and return the resulting path.
      */
     protected function resolveUpdatedAvatarPath(Request $request, User $user): ?string
     {
-        $disk = Storage::disk('public');
         $currentPath = $user->avatar_path;
 
         if ($request->boolean('remove_avatar')) {
-            if ($currentPath && $disk->exists($currentPath)) {
-                $disk->delete($currentPath);
-            }
+            UploadStorage::delete($currentPath);
 
             return null;
         }
 
         if ($request->hasFile('avatar')) {
-            $newPath = $request->file('avatar')->store('avatars', 'public');
+            $newPath = UploadStorage::store($request->file('avatar'), 'avatars');
 
-            if ($currentPath && $currentPath !== $newPath && $disk->exists($currentPath)) {
-                $disk->delete($currentPath);
+            if ($currentPath && $currentPath !== $newPath) {
+                UploadStorage::delete($currentPath);
             }
 
-            return $newPath;
+            return $newPath ?: $currentPath;
         }
 
         return $currentPath;
@@ -59,12 +56,11 @@ trait ManagesUserAvatar
             'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-        $disk = Storage::disk('public');
         $currentPath = $user->avatar_path;
-        $newPath = $request->file('avatar')->store('avatars', 'public');
+        $newPath = (string) UploadStorage::store($request->file('avatar'), 'avatars');
 
-        if ($currentPath && $currentPath !== $newPath && $disk->exists($currentPath)) {
-            $disk->delete($currentPath);
+        if ($currentPath && $currentPath !== $newPath) {
+            UploadStorage::delete($currentPath);
         }
 
         $user->update(['avatar_path' => $newPath]);
@@ -77,12 +73,7 @@ trait ManagesUserAvatar
      */
     protected function clearUserAvatar(User $user): void
     {
-        $disk = Storage::disk('public');
-        $currentPath = $user->avatar_path;
-
-        if ($currentPath && $disk->exists($currentPath)) {
-            $disk->delete($currentPath);
-        }
+        UploadStorage::delete($user->avatar_path);
 
         $user->update(['avatar_path' => null]);
     }

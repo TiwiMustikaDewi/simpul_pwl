@@ -59,8 +59,18 @@ class KpClassification
                 'key' => self::KEY_APPLYING,
                 'substage' => 'pending_verification',
                 'label' => 'Mengajukan KP',
-                'detail_label' => 'Mengurus administrasi & verifikasi',
+                'detail_label' => 'Menunggu verifikasi berkas Admin',
                 'pill_class' => 'pending',
+            ];
+        }
+
+        if ($status === 'letter_issued') {
+            return [
+                'key' => self::KEY_APPLYING,
+                'substage' => 'letter_issued',
+                'label' => 'Mengajukan KP',
+                'detail_label' => 'Surat rekomendasi terbit · Menunggu konfirmasi instansi',
+                'pill_class' => 'approved',
             ];
         }
 
@@ -71,7 +81,7 @@ class KpClassification
                 'key' => self::KEY_APPLYING,
                 'substage' => 'approved_prep',
                 'label' => 'Mengajukan KP',
-                'detail_label' => 'Administrasi diterima · Persiapan mulai KP',
+                'detail_label' => 'Diterima instansi · Persiapan mulai KP',
                 'pill_class' => 'approved',
             ];
         }

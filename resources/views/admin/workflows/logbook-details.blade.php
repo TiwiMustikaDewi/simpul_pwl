@@ -116,7 +116,7 @@
                     <p>
                         <strong>Dokumentasi:</strong>
                         @if ($log->documentation_path)
-                            <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($log->documentation_path) }}" target="_blank" rel="noopener noreferrer">Lihat file dokumentasi</a>
+                            <a href="{{ \App\Support\UploadStorage::url($log->documentation_path) }}" target="_blank" rel="noopener noreferrer">Lihat file dokumentasi</a>
                         @endif
                         @if ($log->documentation_path && $log->documentation_url)
                             ·

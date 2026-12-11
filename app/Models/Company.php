@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\KpPeriod;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +17,7 @@ class Company extends Model
         'city',
         'contact_person',
         'phone',
+        'description',
     ];
 
     public function internships(): HasMany
@@ -41,7 +43,12 @@ class Company extends Model
      */
     public function getQuotaInfoAttribute(): array
     {
-        return $this->quotaInfoForPeriod();
+        $currentPeriod = KpPeriod::current();
+
+        return $this->quotaInfoForPeriod(
+            $currentPeriod['academic_year'],
+            $currentPeriod['kp_period'],
+        );
     }
 
     /**
@@ -58,7 +65,7 @@ class Company extends Model
 
         $pendingQuery = $this->internships()
             ->with(['student.user', 'group'])
-            ->where('status', 'pending');
+            ->whereIn('status', ['pending', 'letter_issued']);
 
         if ($academicYear !== null && $kpPeriod !== null) {
             $activeQuery->where('academic_year', $academicYear)->where('kp_period', $kpPeriod);

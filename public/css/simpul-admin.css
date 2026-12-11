@@ -327,7 +327,7 @@ button { cursor: pointer; }
 .status-pill.approved, .status-pill.completed { background: #e1f8ef; color: var(--green); }
 .status-pill.rejected { background: #fff0ef; color: var(--red); }
 .status-pill.revision { background: #fff4dd; color: #b25e00; }
-.status-pill.in_progress { background: var(--blue-light); color: var(--blue); }
+.status-pill.in_progress, .status-pill.letter_issued { background: var(--blue-light); color: var(--blue); }
 .status-pill.belum_kp { background: #fff4dd; color: #a76b00; }
 .status-pill.kp_aktif { background: var(--blue-light); color: var(--blue); }
 .status-pill.alumni { background: #e1f8ef; color: var(--green); }
@@ -360,8 +360,7 @@ button { cursor: pointer; }
 .company-search-field { flex: 1; min-width: 0; }
 .company-search-form .btn { min-height: 36px; white-space: nowrap; }
 .company-pagination { margin-top: 16px; }
-.application-decision-form { margin: 0; }
-.application-edit-button { min-width: 34px; padding: 7px; }
+.application-detail-button { min-width: 34px; padding: 7px; }
 .people-disable-button { color: var(--red); }
 .people-disable-button:hover { border-color: #ffd2ce; background: #fff3f1; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }

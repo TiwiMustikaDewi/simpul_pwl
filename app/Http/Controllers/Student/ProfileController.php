@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Concerns\ManagesUserAvatar;
+use App\Http\Controllers\Concerns\ManagesUserPassword;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
@@ -13,7 +14,7 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    use ManagesUserAvatar;
+    use ManagesUserAvatar, ManagesUserPassword;
 
     public function index(): View
     {
@@ -68,5 +69,12 @@ class ProfileController extends Controller
         $this->clearUserAvatar(Auth::user());
 
         return back()->with('success', 'Foto profil berhasil dihapus.');
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $this->updateUserPassword($request, Auth::user());
+
+        return back()->with('success', 'Password akun berhasil diperbarui.');
     }
 }

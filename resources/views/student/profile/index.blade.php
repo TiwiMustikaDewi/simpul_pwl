@@ -180,5 +180,77 @@
             </div>
         </form>
     </section>
+
+    <section class="panel" style="margin-bottom: 0;">
+        <div class="panel-title">
+            <span>Keamanan Akun · Ubah Password</span>
+            <span class="badge-quota warning">Keamanan</span>
+        </div>
+
+        <form action="{{ route('mahasiswa.profile.password') }}" method="POST">
+            @csrf
+            @method('PUT')
+
+            @if ($errors->has('current_password') || $errors->has('password'))
+                <div role="alert" style="margin-bottom: 16px; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 12.5px;">
+                    <strong>Periksa kembali pengisian password:</strong>
+                    <ul style="padding-left: 18px; margin-top: 6px; margin-bottom: 0;">
+                        @foreach (['current_password', 'password'] as $field)
+                            @foreach ($errors->get($field) as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="student-profile-grid">
+                <div class="student-profile-field student-profile-field-wide">
+                    <label for="studentCurrentPasswordInput">Password Saat Ini <span style="color: #ef4444; font-weight: 700; margin-left: 2px;" aria-hidden="true">*</span></label>
+                    <input
+                        type="password"
+                        id="studentCurrentPasswordInput"
+                        name="current_password"
+                        class="student-profile-input"
+                        required
+                        autocomplete="current-password"
+                        placeholder="Masukkan password saat ini"
+                    >
+                </div>
+
+                <div class="student-profile-field">
+                    <label for="studentNewPasswordInput">Password Baru <span style="color: #ef4444; font-weight: 700; margin-left: 2px;" aria-hidden="true">*</span></label>
+                    <input
+                        type="password"
+                        id="studentNewPasswordInput"
+                        name="password"
+                        class="student-profile-input"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                        placeholder="Minimal 8 karakter"
+                    >
+                </div>
+
+                <div class="student-profile-field">
+                    <label for="studentNewPasswordConfirmInput">Konfirmasi Password Baru <span style="color: #ef4444; font-weight: 700; margin-left: 2px;" aria-hidden="true">*</span></label>
+                    <input
+                        type="password"
+                        id="studentNewPasswordConfirmInput"
+                        name="password_confirmation"
+                        class="student-profile-input"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                        placeholder="Ulangi password baru"
+                    >
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn-brand">Simpan Password Baru</button>
+            </div>
+        </form>
+    </section>
 </div>
 @endsection

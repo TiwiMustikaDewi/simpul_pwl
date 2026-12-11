@@ -325,8 +325,46 @@
     </div>
 
     <!-- MAIN FORM -->
+    @if (! isset($editInternship) && isset($rejectedApplications) && $rejectedApplications->isNotEmpty())
+        <div class="panel" style="margin-bottom: 24px; border: 1.5px solid #fecaca; background: #fffafa; border-radius: 14px; padding: 20px 24px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: #991b1b;">
+                    <iconify-icon icon="lucide:history" width="18" height="18"></iconify-icon>
+                    <span>Riwayat Pengajuan Sebelumnya (Ditolak)</span>
+                </div>
+                <span style="font-size: 11px; font-weight: 600; color: #991b1b; background: #fee2e2; padding: 3px 10px; border-radius: 20px;">
+                    Pengajuan baru akan mendapat ID pengajuan baru
+                </span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                @foreach ($rejectedApplications as $pastApp)
+                    <div style="background: #ffffff; border: 1px solid #fecaca; border-radius: 10px; padding: 12px 14px; font-size: 12.5px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                            <strong style="color: #0f172a;">
+                                {{ $pastApp->applicationCode() }} · {{ $pastApp->company?->name ?? '-' }}
+                            </strong>
+                            <span style="font-size: 11px; color: #64748b;">
+                                {{ $pastApp->created_at?->locale('id')->translatedFormat('d M Y, H:i') }} WIB
+                            </span>
+                        </div>
+                        <div style="color: #7f1d1d; line-height: 1.5;">
+                            @if ($pastApp->student_rejection_reason)
+                                <strong>Alasan penolakan dari instansi:</strong> {{ $pastApp->student_rejection_reason }}
+                            @endif
+                            @if ($pastApp->admin_note)
+                                <strong>Catatan admin:</strong> {{ $pastApp->admin_note }}
+                            @elseif (! $pastApp->student_rejection_reason)
+                                Tidak ada catatan tambahan.
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <div class="panel" style="padding: 30px 32px; border-radius: 16px;">
-        <form action="{{ isset($editInternship) ? route('mahasiswa.applications.update', $editInternship) : route('mahasiswa.applications.store') }}" method="POST" id="formPengajuan">
+        <form action="{{ isset($editInternship) ? route('mahasiswa.applications.update', $editInternship) : route('mahasiswa.applications.store') }}" method="POST" enctype="multipart/form-data" id="formPengajuan">
             @csrf
             @if (isset($editInternship))
                 @method('PUT')
@@ -397,27 +435,25 @@
                     <div style="display: flex; flex-direction: column; gap: 14px;">
                         <div>
                             <label for="leader_name" style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">
-                                Nama Lengkap Ketua <span style="color: #ef4444;">*</span>
+                                Nama Lengkap Ketua
                             </label>
                             <input
                                 type="text"
-                                name="leader_name"
                                 id="leader_name"
-                                value="{{ old('leader_name', auth()->user()->name) }}"
-                                placeholder="Tuliskan nama lengkap ketua"
+                                value="{{ auth()->user()->name }}"
+                                readonly
                                 style="width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; background: #ffffff;"
                             >
                         </div>
                         <div>
                             <label for="leader_npm" style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">
-                                NPM Ketua <span style="color: #ef4444;">*</span>
+                                NPM Ketua
                             </label>
                             <input
                                 type="text"
-                                name="leader_npm"
                                 id="leader_npm"
-                                value="{{ old('leader_npm', $student->npm) }}"
-                                placeholder="Contoh: 2417051034"
+                                value="{{ $student->npm }}"
+                                readonly
                                 style="width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; background: #ffffff;"
                             >
                         </div>
@@ -426,11 +462,11 @@
                                 Program Studi Ketua <span style="color: #ef4444;">*</span>
                             </label>
                             @php
-                                $selectedLeaderMajor = old('leader_major', in_array($student->major, ['S1 Ilmu Komputer', 'S1 Sistem Informasi', 'D3 Manajemen Informatika']) ? $student->major : 'S1 Ilmu Komputer');
+                                $selectedLeaderMajor = $student->major;
                             @endphp
                             <div class="custom-select-wrapper">
-                                <input type="hidden" name="leader_major" id="leader_major_val" value="{{ $selectedLeaderMajor }}">
-                                <button type="button" class="custom-select-trigger" onclick="toggleCustomSelect(this)">
+                                <input type="hidden" id="leader_major_val" value="{{ $student->major }}">
+                                <button type="button" class="custom-select-trigger" disabled>
                                     <div class="custom-select-selected">
                                         <span class="option-icon-box {{ $selectedLeaderMajor === 'S1 Sistem Informasi' ? 'emerald' : ($selectedLeaderMajor === 'D3 Manajemen Informatika' ? 'violet' : 'blue') }}" style="width: 26px; height: 26px; font-size: 14px;">
                                             <iconify-icon icon="{{ $selectedLeaderMajor === 'S1 Sistem Informasi' ? 'lucide:network' : ($selectedLeaderMajor === 'D3 Manajemen Informatika' ? 'lucide:code-2' : 'lucide:laptop') }}"></iconify-icon>
@@ -482,7 +518,7 @@
                     </div>
                     <div style="font-size: 11.5px; color: #64748b; margin-top: 10px; display: flex; align-items: center; gap: 4px;">
                         <iconify-icon icon="lucide:info" width="13" height="13" style="color: #3b82f6; flex-shrink: 0;"></iconify-icon>
-                        <span>Default terisi profil akun Anda. Ubah isian di atas jika ketua kelompok adalah rekan lain.</span>
+                        <span>Ketua kelompok adalah akun yang sedang mengajukan KP. Identitas ketua diambil langsung dari profil SIMPUL dan tidak dapat diganti di formulir ini.</span>
                     </div>
                 </div>
 
@@ -498,7 +534,7 @@
                         </span>
                     </div>
                     <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0; line-height: 1.4;">
-                        Tuliskan nama, NPM, dan program studi rekan anggota tim Anda. Kosongkan formulir anggota jika kelompok hanya beranggotakan 2 orang (1 ketua + 1 rekan) atau tanpa rekan tambahan.
+                        Masukkan NPM anggota yang sudah mendaftarkan akun SIMPUL atas namanya sendiri. Sistem hanya menerima anggota dengan akun aktif agar setiap anggota dapat login; identitas mahasiswa dicocokkan dengan data profil yang terdaftar. Kosongkan anggota kedua jika tidak diperlukan.
                     </p>
 
                     <!-- REKAN ANGGOTA 1 -->
@@ -508,13 +544,12 @@
                             <span>Identitas Rekan Anggota 1</span>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 14px;">
-                            <div>
+                            <div hidden>
                                 <label style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">
                                     Nama Lengkap Anggota 1
                                 </label>
                                 <input
                                     type="text"
-                                    name="members[0][name]"
                                     value="{{ old('members.0.name') }}"
                                     placeholder="Contoh: Yulia Nuritnasari"
                                     style="width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; background: #ffffff;"
@@ -532,7 +567,7 @@
                                     style="width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; background: #ffffff;"
                                 >
                             </div>
-                            <div>
+                            <div hidden>
                                 <label style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">
                                     Program Studi Anggota 1
                                 </label>
@@ -540,7 +575,7 @@
                                     $selectedMember0Major = old('members.0.major', '');
                                 @endphp
                                 <div class="custom-select-wrapper">
-                                    <input type="hidden" name="members[0][major]" id="member_0_major_val" value="{{ $selectedMember0Major }}">
+                                    <input type="hidden" id="member_0_major_val" value="{{ $selectedMember0Major }}">
                                     <button type="button" class="custom-select-trigger" onclick="toggleCustomSelect(this)">
                                         <div class="custom-select-selected">
                                             <span class="option-icon-box {{ $selectedMember0Major === 'S1 Sistem Informasi' ? 'emerald' : ($selectedMember0Major === 'D3 Manajemen Informatika' ? 'violet' : ($selectedMember0Major === 'S1 Ilmu Komputer' ? 'blue' : 'gray')) }}" style="width: 26px; height: 26px; font-size: 14px;">
@@ -602,13 +637,12 @@
                             <span>Identitas Rekan Anggota 2 (Opsional)</span>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 14px;">
-                            <div>
+                            <div hidden>
                                 <label style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">
                                     Nama Lengkap Anggota 2
                                 </label>
                                 <input
                                     type="text"
-                                    name="members[1][name]"
                                     value="{{ old('members.1.name') }}"
                                     placeholder="Contoh: Dinar Aisa Artika"
                                     style="width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; background: #ffffff;"
@@ -626,7 +660,7 @@
                                     style="width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; background: #ffffff;"
                                 >
                             </div>
-                            <div>
+                            <div hidden>
                                 <label style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">
                                     Program Studi Anggota 2
                                 </label>
@@ -634,7 +668,7 @@
                                     $selectedMember1Major = old('members.1.major', '');
                                 @endphp
                                 <div class="custom-select-wrapper">
-                                    <input type="hidden" name="members[1][major]" id="member_1_major_val" value="{{ $selectedMember1Major }}">
+                                    <input type="hidden" id="member_1_major_val" value="{{ $selectedMember1Major }}">
                                     <button type="button" class="custom-select-trigger" onclick="toggleCustomSelect(this)">
                                         <div class="custom-select-selected">
                                             <span class="option-icon-box {{ $selectedMember1Major === 'S1 Sistem Informasi' ? 'emerald' : ($selectedMember1Major === 'D3 Manajemen Informatika' ? 'violet' : ($selectedMember1Major === 'S1 Ilmu Komputer' ? 'blue' : 'gray')) }}" style="width: 26px; height: 26px; font-size: 14px;">
@@ -859,6 +893,77 @@
                 <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 8px; display: flex; align-items: center; gap: 5px;">
                     <iconify-icon icon="lucide:calendar-range" width="14" height="14" style="color: #2563eb; flex-shrink: 0;"></iconify-icon>
                     <span>Periode 1 dilaksanakan pada Desember–Februari, sedangkan Periode 2 pada Juni–Agustus tahun pelajaran terkait.</span>
+                </div>
+            </div>
+
+            <!-- SECTION 4: LAMPIRAN BERKAS PERSYARATAN (KRS & TRANSKRIP) -->
+            <div style="margin-bottom: 28px; padding-top: 4px; border-top: 1px solid var(--border-color);">
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 20px; margin-bottom: 14px;">
+                    <span style="width: 26px; height: 26px; border-radius: 50%; background: #eff6ff; color: #2563eb; font-weight: 700; font-size: 12px; display: grid; place-items: center;">4</span>
+                    <div>
+                        <h3 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin: 0;">
+                            Lampiran Berkas Persyaratan Administrasi {!! isset($editInternship) ? '' : '<span style="color: #ef4444;">*</span>' !!}
+                        </h3>
+                        <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">
+                            Berkas diperiksa oleh Admin Jurusan sebelum menerbitkan Surat Rekomendasi KP.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="form-grid-2col">
+                    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px;">
+                        <label for="krs_file" style="font-weight: 600; font-size: 13px; display: block; margin-bottom: 6px; color: var(--text-main);">
+                            KRS Semester Terakhir {!! isset($editInternship) && $editInternship->krs_path ? '' : '<span style="color: #ef4444;">*</span>' !!}
+                        </label>
+                        <input
+                            type="file"
+                            name="krs_file"
+                            id="krs_file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            {{ isset($editInternship) && $editInternship->krs_path ? '' : 'required' }}
+                            style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; background: #ffffff;"
+                        >
+                        <div style="font-size: 11px; color: #64748b; margin-top: 6px;">
+                            Format PDF, JPG, atau PNG (maks. 5 MB). Pastikan sudah ditandatangani Dosen PA.
+                        </div>
+                        @if (isset($editInternship) && $editInternship->krs_path)
+                            <div style="margin-top: 6px; font-size: 11.5px;">
+                                <a href="{{ \App\Support\UploadStorage::url($editInternship->krs_path) }}" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 600;">
+                                    Lihat KRS yang sudah diunggah &rarr;
+                                </a>
+                            </div>
+                        @endif
+                        @error('krs_file')
+                            <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px;">
+                        <label for="transcript_file" style="font-weight: 600; font-size: 13px; display: block; margin-bottom: 6px; color: var(--text-main);">
+                            Transkrip Nilai Terakhir {!! isset($editInternship) && $editInternship->transcript_path ? '' : '<span style="color: #ef4444;">*</span>' !!}
+                        </label>
+                        <input
+                            type="file"
+                            name="transcript_file"
+                            id="transcript_file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            {{ isset($editInternship) && $editInternship->transcript_path ? '' : 'required' }}
+                            style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; background: #ffffff;"
+                        >
+                        <div style="font-size: 11px; color: #64748b; margin-top: 6px;">
+                            Format PDF, JPG, atau PNG (maks. 5 MB).
+                        </div>
+                        @if (isset($editInternship) && $editInternship->transcript_path)
+                            <div style="margin-top: 6px; font-size: 11.5px;">
+                                <a href="{{ \App\Support\UploadStorage::url($editInternship->transcript_path) }}" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 600;">
+                                    Lihat Transkrip yang sudah diunggah &rarr;
+                                </a>
+                            </div>
+                        @endif
+                        @error('transcript_file')
+                            <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
+                        @enderror
+                    </div>
                 </div>
             </div>
 

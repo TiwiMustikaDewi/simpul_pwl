@@ -11,14 +11,17 @@ use App\Models\Notification;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\KpPeriod;
+use App\Support\UploadStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicationController extends Controller
 {
@@ -69,6 +72,13 @@ class ApplicationController extends Controller
             'kp_period' => ['nullable', 'integer', 'in:1,2'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after:start_date'],
+            'krs_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'transcript_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'krs_file.mimes' => 'File KRS harus berupa PDF, JPG, atau PNG.',
+            'krs_file.max' => 'Ukuran file KRS maksimal 5 MB.',
+            'transcript_file.mimes' => 'File Transkrip Nilai harus berupa PDF, JPG, atau PNG.',
+            'transcript_file.max' => 'Ukuran file Transkrip Nilai maksimal 5 MB.',
         ]);
 
         $companyName = trim($validated['company_name']);
@@ -99,6 +109,18 @@ class ApplicationController extends Controller
             ]);
         }
 
+        $krsPath = $internship->krs_path;
+        if ($request->hasFile('krs_file')) {
+            UploadStorage::delete($krsPath);
+            $krsPath = UploadStorage::store($request->file('krs_file'), 'applications/krs');
+        }
+
+        $transcriptPath = $internship->transcript_path;
+        if ($request->hasFile('transcript_file')) {
+            UploadStorage::delete($transcriptPath);
+            $transcriptPath = UploadStorage::store($request->file('transcript_file'), 'applications/transcripts');
+        }
+
         $internship->update([
             'company_id' => $company->id,
             'type' => $validated['type'],
@@ -107,6 +129,8 @@ class ApplicationController extends Controller
             'end_date' => $validated['end_date'],
             'academic_year' => $period['academic_year'],
             'kp_period' => $period['kp_period'],
+            'krs_path' => $krsPath,
+            'transcript_path' => $transcriptPath,
         ]);
 
         return redirect()->route('mahasiswa.dashboard')->with('success', 'Berkas pengajuan KP berhasil diperbarui.');
@@ -129,7 +153,7 @@ class ApplicationController extends Controller
             $query->where('student_id', $student->id)
                 ->orWhereHas('group.members', fn ($memberQuery) => $memberQuery->where('student_id', $student->id));
         })
-            ->whereIn('status', ['pending', 'approved', 'in_progress'])
+            ->whereIn('status', ['pending', 'letter_issued', 'approved', 'in_progress'])
             ->first();
 
         if ($existing) {
@@ -154,11 +178,20 @@ class ApplicationController extends Controller
         $availableStudents = Student::with('user')
             ->where('id', '!=', $student->id)
             ->whereDoesntHave('internships', function ($q) {
-                $q->whereIn('status', ['pending', 'approved', 'in_progress']);
+                $q->whereIn('status', ['pending', 'letter_issued', 'approved', 'in_progress']);
             })
             ->whereDoesntHave('memberGroups.internships', function ($q) {
-                $q->whereIn('status', ['pending', 'approved', 'in_progress']);
+                $q->whereIn('status', ['pending', 'letter_issued', 'approved', 'in_progress']);
             })
+            ->get();
+
+        $rejectedApplications = Internship::with('company')
+            ->where(function ($query) use ($student): void {
+                $query->where('student_id', $student->id)
+                    ->orWhereHas('group.members', fn ($memberQuery) => $memberQuery->where('student_id', $student->id));
+            })
+            ->where('status', 'rejected')
+            ->latest()
             ->get();
 
         return view('student.applications.create', [
@@ -167,6 +200,7 @@ class ApplicationController extends Controller
             'prefillCompany' => $prefillCompany,
             'selectedCompanyName' => $selectedCompanyName ?? $prefillCompany?->name,
             'availableStudents' => $availableStudents,
+            'rejectedApplications' => $rejectedApplications,
             'currentPeriod' => KpPeriod::current(),
             'academicYearOptions' => KpPeriod::academicYearOptions(),
             'periodOptions' => KpPeriod::periodOptions(),
@@ -185,6 +219,20 @@ class ApplicationController extends Controller
             return back()->with('error', 'Profil mahasiswa tidak ditemukan.');
         }
 
+        $hasActiveApplication = Internship::where(function ($query) use ($student): void {
+            $query->where('student_id', $student->id)
+                ->orWhereHas('group.members', fn ($memberQuery) => $memberQuery->where('student_id', $student->id));
+        })
+            ->whereIn('status', ['pending', 'letter_issued', 'approved', 'in_progress'])
+            ->exists();
+
+        if ($hasActiveApplication) {
+            return redirect()->route('mahasiswa.dashboard')->with(
+                'info',
+                'Kamu sudah memiliki pengajuan KP aktif.'
+            );
+        }
+
         $validated = $request->validate([
             'company_name' => ['required', 'string', 'max:255'],
             'company_city' => ['required', 'string', 'max:255'],
@@ -196,73 +244,61 @@ class ApplicationController extends Controller
             'kp_period' => ['nullable', 'integer', 'in:1,2'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after:start_date'],
-            'leader_name' => ['nullable', 'required_if:type,group', 'string', 'max:255'],
-            'leader_npm' => ['nullable', 'required_if:type,group', 'string', 'max:50'],
-            'leader_major' => ['nullable', 'required_if:type,group', 'string', 'max:100'],
+            'krs_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'transcript_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'members' => ['nullable', 'array', 'max:2'],
-            'members.*.name' => ['nullable', 'string', 'max:255'],
             'members.*.npm' => ['nullable', 'string', 'max:50'],
-            'members.*.major' => ['nullable', 'string', 'max:100'],
-            'member_ids' => ['nullable', 'array', 'max:2'],
-            'member_ids.*' => ['exists:students,id'],
+        ], [
+            'krs_file.required' => 'Lampiran KRS semester terakhir wajib diunggah.',
+            'krs_file.mimes' => 'File KRS harus berupa PDF, JPG, atau PNG.',
+            'krs_file.max' => 'Ukuran file KRS maksimal 5 MB.',
+            'transcript_file.required' => 'Lampiran Transkrip Nilai wajib diunggah.',
+            'transcript_file.mimes' => 'File Transkrip Nilai harus berupa PDF, JPG, atau PNG.',
+            'transcript_file.max' => 'Ukuran file Transkrip Nilai maksimal 5 MB.',
         ]);
 
         if ($validated['type'] === 'group') {
-            $memberNpms = collect($validated['members'] ?? [])
+            $memberEntries = collect($validated['members'] ?? []);
+            $memberNpms = $memberEntries
                 ->pluck('npm')
                 ->map(fn (?string $npm): string => trim((string) $npm))
                 ->filter()
                 ->values();
-            $leaderNpm = trim($validated['leader_npm']);
 
-            if ($memberNpms->contains($student->npm)
-                || $memberNpms->contains($leaderNpm)
-                || $memberNpms->duplicates()->isNotEmpty()) {
+            if ($memberNpms->contains($student->npm) || $memberNpms->duplicates()->isNotEmpty()) {
                 throw ValidationException::withMessages([
                     'members' => 'NPM anggota tidak boleh sama dengan ketua atau berulang dalam satu kelompok.',
                 ]);
             }
 
-            $leaderHasActiveInternship = Student::query()
-                ->where('npm', $leaderNpm)
-                ->where('id', '!=', $student->id)
-                ->where(function ($query): void {
-                    $query->whereHas('internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']))
-                        ->orWhereHas('memberGroups.internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']));
-                })
-                ->exists();
+            $existingMembersByNpm = Student::with('user')
+                ->whereIn('npm', $memberNpms)
+                ->get()
+                ->keyBy('npm');
 
-            if ($leaderHasActiveInternship) {
+            $unregisteredNpms = $memberNpms->filter(function (string $npm) use ($existingMembersByNpm): bool {
+                $found = $existingMembersByNpm->get($npm);
+
+                return ! $found || ! $found->user || ! $found->user->is_active;
+            })->values();
+
+            if ($unregisteredNpms->isNotEmpty()) {
                 throw ValidationException::withMessages([
-                    'leader_npm' => 'Ketua kelompok sudah terdaftar pada pengajuan KP aktif.',
+                    'members' => 'Anggota dengan NPM '.$unregisteredNpms->implode(', ').' belum terdaftar atau akunnya belum aktif di SIMPUL. Setiap anggota wajib mendaftarkan akun dengan NPM masing-masing agar dapat login.',
                 ]);
             }
 
             $registeredMembers = Student::query()
                 ->whereIn('npm', $memberNpms)
                 ->where(function ($query): void {
-                    $query->whereHas('internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']))
-                        ->orWhereHas('memberGroups.internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']));
+                    $query->whereHas('internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'letter_issued', 'approved', 'in_progress']))
+                        ->orWhereHas('memberGroups.internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'letter_issued', 'approved', 'in_progress']));
                 })
                 ->pluck('npm');
 
             if ($registeredMembers->isNotEmpty()) {
                 throw ValidationException::withMessages([
                     'members' => 'Salah satu anggota sudah terdaftar pada pengajuan KP aktif dan tidak dapat ditambahkan.',
-                ]);
-            }
-
-            $registeredMemberIds = Student::query()
-                ->whereIn('id', $validated['member_ids'] ?? [])
-                ->where(function ($query): void {
-                    $query->whereHas('internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']))
-                        ->orWhereHas('memberGroups.internships', fn ($internshipQuery) => $internshipQuery->whereIn('status', ['pending', 'approved', 'in_progress']));
-                })
-                ->exists();
-
-            if ($registeredMemberIds) {
-                throw ValidationException::withMessages([
-                    'member_ids' => 'Mahasiswa yang dipilih sudah terdaftar pada pengajuan KP aktif.',
                 ]);
             }
         }
@@ -316,105 +352,43 @@ class ApplicationController extends Controller
             }
         }
 
-        $createdInternship = DB::transaction(function () use ($student, $user, $validated, $company, $resolvedPeriod): Internship {
+        $krsPath = UploadStorage::store($request->file('krs_file'), 'applications/krs');
+        $transcriptPath = UploadStorage::store($request->file('transcript_file'), 'applications/transcripts');
+
+        $createdInternship = DB::transaction(function () use ($student, $validated, $company, $resolvedPeriod, $krsPath, $transcriptPath): Internship {
             $groupId = null;
 
             if ($validated['type'] === 'group') {
-                $leaderName = trim($validated['leader_name'] ?? $user->name);
-                $leaderNpm = trim($validated['leader_npm'] ?? $student->npm);
-                $leaderMajor = trim($validated['leader_major'] ?? ($student->major ?? 'S1 Ilmu Komputer'));
-
-                // Helper untuk cari atau buat akun & data mahasiswa berdasarkan NPM
-                $findOrCreateStudent = function (string $npm, string $name, string $major) {
-                    $cleanNpm = trim($npm);
-                    $cleanName = trim($name);
-                    $cleanMajor = trim($major);
-
-                    $existing = Student::with('user')->where('npm', $cleanNpm)->first();
-                    if ($existing) {
-                        return $existing;
-                    }
-
-                    $cleanEmail = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $cleanNpm)).'@student.unila.ac.id';
-                    if (User::where('email', $cleanEmail)->exists()) {
-                        $cleanEmail = 'mhs_'.strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $cleanNpm)).'_'.uniqid().'@simpul.test';
-                    }
-
-                    $newUser = User::create([
-                        'name' => $cleanName ?: 'Mahasiswa',
-                        'email' => $cleanEmail,
-                        'password' => Hash::make('password123'),
-                        'role' => 'student',
-                    ]);
-
-                    return Student::create([
-                        'user_id' => $newUser->id,
-                        'npm' => $cleanNpm,
-                        'major' => $cleanMajor ?: 'S1 Ilmu Komputer',
-                        'phone' => null,
-                    ]);
-                };
-
-                // Dapatkan data mahasiswa ketua kelompok
-                $leaderStudent = $findOrCreateStudent($leaderNpm, $leaderName, $leaderMajor);
-
                 $group = InternshipGroup::create([
                     'name' => null,
-                    'leader_id' => $leaderStudent->id,
+                    'leader_id' => $student->id,
                 ]);
 
-                $attachedStudentIds = [];
-
-                // Tambahkan ketua sebagai anggota kelompok
                 InternshipGroupMember::create([
                     'group_id' => $group->id,
-                    'student_id' => $leaderStudent->id,
+                    'student_id' => $student->id,
                 ]);
-                $attachedStudentIds[] = $leaderStudent->id;
 
-                // Jika mahasiswa yang sedang login bukan ketua, pastikan tetap terdaftar di kelompok
-                if (! in_array($student->id, $attachedStudentIds)) {
-                    InternshipGroupMember::create([
-                        'group_id' => $group->id,
-                        'student_id' => $student->id,
-                    ]);
-                    $attachedStudentIds[] = $student->id;
-                }
-
-                // Tambahkan rekan anggota yang diisi pada formulir (Nama, NPM, Prodi)
                 if (! empty($validated['members'])) {
-                    foreach ($validated['members'] as $memberData) {
-                        $mName = trim($memberData['name'] ?? '');
-                        $mNpm = trim($memberData['npm'] ?? '');
-                        $mMajor = trim($memberData['major'] ?? '');
+                    $memberNpmsToAttach = collect($validated['members'])
+                        ->pluck('npm')
+                        ->map(fn (?string $npm): string => trim((string) $npm))
+                        ->filter()
+                        ->unique()
+                        ->values();
 
-                        if ($mNpm !== '' || $mName !== '') {
-                            $memberStudent = $findOrCreateStudent(
-                                $mNpm ?: ('NPM-'.uniqid()),
-                                $mName ?: 'Rekan Kelompok',
-                                $mMajor ?: 'S1 Ilmu Komputer'
-                            );
+                    $membersByNpm = Student::query()
+                        ->whereIn('npm', $memberNpmsToAttach)
+                        ->get()
+                        ->keyBy('npm');
 
-                            if (! in_array($memberStudent->id, $attachedStudentIds)) {
-                                InternshipGroupMember::create([
-                                    'group_id' => $group->id,
-                                    'student_id' => $memberStudent->id,
-                                ]);
-                                $attachedStudentIds[] = $memberStudent->id;
-                            }
-                        }
-                    }
-                }
-
-                // Kompatibilitas jika ada input member_ids
-                if (! empty($validated['member_ids'])) {
-                    foreach ($validated['member_ids'] as $memberStudentId) {
-                        if (! in_array($memberStudentId, $attachedStudentIds)) {
+                    foreach ($memberNpmsToAttach as $mNpm) {
+                        $memberStudent = $membersByNpm->get($mNpm);
+                        if ($memberStudent) {
                             InternshipGroupMember::create([
                                 'group_id' => $group->id,
-                                'student_id' => $memberStudentId,
+                                'student_id' => $memberStudent->id,
                             ]);
-                            $attachedStudentIds[] = $memberStudentId;
                         }
                     }
                 }
@@ -435,6 +409,8 @@ class ApplicationController extends Controller
                 'kp_period' => $resolvedPeriod['kp_period'],
                 'status' => 'pending',
                 'admin_note' => null,
+                'krs_path' => $krsPath,
+                'transcript_path' => $transcriptPath,
             ]);
 
             $applicationCode = $internship->applicationCode();
@@ -443,7 +419,7 @@ class ApplicationController extends Controller
             Notification::create([
                 'user_id' => $student->user_id,
                 'title' => 'Pengajuan Kesiapan KP Berhasil Dikirim',
-                'message' => "Pengajuan KP Anda ({$applicationCode}) di {$company->name} berhasil dikirim ke jurusan. Silakan pantau pengumuman dari instansi dan perbarui status Anda jika telah diterima.",
+                'message' => "Pengajuan KP Anda ({$applicationCode}) di {$company->name} beserta berkas KRS & Transkrip berhasil dikirim ke Admin Jurusan untuk verifikasi dan penerbitan surat rekomendasi.",
                 'is_read' => false,
             ]);
 
@@ -481,8 +457,12 @@ class ApplicationController extends Controller
             abort(403, 'Akses tidak sah.');
         }
 
-        if ($internship->status !== 'pending') {
-            return back()->with('error', 'Status pengajuan sudah tidak dalam masa tunggu konfirmasi.');
+        if ($internship->status === 'pending') {
+            return back()->with('error', 'Pengajuan berkas Anda masih menunggu verifikasi Admin Jurusan dan penerbitan Surat Rekomendasi.');
+        }
+
+        if ($internship->status !== 'letter_issued') {
+            return back()->with('error', 'Status pengajuan sudah tidak dalam masa tunggu konfirmasi penerimaan instansi.');
         }
 
         $company = $internship->company;
@@ -522,23 +502,58 @@ class ApplicationController extends Controller
             // Ubah status mahasiswa menjadi approved / diterima
             $internship->update([
                 'status' => 'approved',
+                'company_confirmed_at' => now(),
                 'admin_note' => 'Mahasiswa telah mengonfirmasi bahwa mereka resmi DITERIMA oleh pihak instansi.',
             ]);
 
-            Notification::create([
-                'user_id' => $user->id,
-                'title' => 'Konfirmasi Diterima di Instansi Berhasil',
-                'message' => "Selamat! Status pengajuan KP Anda di {$company->name} telah berhasil diperbarui menjadi DITERIMA. Kuota Anda resmi terkunci.",
-                'is_read' => false,
-            ]);
+            $studentIds = collect([(int) $internship->student_id]);
+            if ($internship->group_id !== null) {
+                $studentIds = $studentIds->merge(
+                    DB::table('internship_group_members')
+                        ->where('group_id', $internship->group_id)
+                        ->pluck('student_id')
+                        ->map(fn ($id): int => (int) $id)
+                );
+            }
+            $studentIds = $studentIds->unique()->values();
+
+            DB::table('students')
+                ->whereIn('id', $studentIds)
+                ->update([
+                    'status' => 'kp_aktif',
+                    'updated_at' => now(),
+                ]);
+
+            $recipientUserIds = DB::table('students')
+                ->whereIn('id', $studentIds)
+                ->pluck('user_id');
+
+            foreach ($recipientUserIds as $recipientUserId) {
+                Notification::create([
+                    'user_id' => $recipientUserId,
+                    'title' => 'Konfirmasi Diterima di Instansi Berhasil',
+                    'message' => "Selamat! Status pengajuan KP Anda di {$company->name} telah berhasil diperbarui menjadi DITERIMA. Kuota Anda resmi terkunci.",
+                    'is_read' => false,
+                ]);
+            }
+
+            $applicationCode = $internship->applicationCode();
+            User::where('role', 'admin')->get()->each(function (User $admin) use ($user, $company, $applicationCode): void {
+                Notification::create([
+                    'user_id' => $admin->id,
+                    'title' => 'Mahasiswa Diterima di Instansi KP',
+                    'message' => "{$user->name} ({$applicationCode}) telah mengonfirmasi resmi DITERIMA oleh {$company->name}. Silakan tetapkan dosen pembimbing.",
+                    'is_read' => false,
+                ]);
+            });
 
             // Cek apakah kuota instansi sekarang menjadi PENUH
             $freshQuota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
             if ($freshQuota['is_full']) {
-                // Otomatis ubah status pendaftar lain di instansi ini yang masih pending menjadi rejected
+                // Otomatis ubah status pendaftar lain di instansi ini yang masih menunggu menjadi rejected
                 $otherPendingInternships = Internship::where('company_id', $company->id)
                     ->where('id', '!=', $internship->id)
-                    ->where('status', 'pending')
+                    ->whereIn('status', ['pending', 'letter_issued'])
                     ->where('academic_year', $period['academic_year'])
                     ->where('kp_period', $period['kp_period'])
                     ->get();
@@ -566,7 +581,7 @@ class ApplicationController extends Controller
     }
 
     /**
-     * Mahasiswa membatalkan pengajuan atau mengonfirmasi tidak diterima instansi.
+     * Mahasiswa membatalkan pengajuan yang masih menunggu verifikasi.
      */
     public function cancel(Request $request, Internship $internship): RedirectResponse
     {
@@ -578,14 +593,14 @@ class ApplicationController extends Controller
         }
 
         if ($internship->status !== 'pending') {
-            return back()->with('error', 'Hanya pengajuan berstatus menunggu yang dapat dibatalkan.');
+            return back()->with('error', 'Hanya pengajuan yang masih menunggu verifikasi yang dapat dibatalkan.');
         }
 
         $company = $internship->company;
 
         $internship->update([
             'status' => 'rejected',
-            'admin_note' => 'Pengajuan dibatalkan oleh mahasiswa / Konfirmasi tidak lolos seleksi instansi.',
+            'admin_note' => 'Pengajuan dibatalkan oleh mahasiswa.',
         ]);
 
         Notification::create([
@@ -599,5 +614,133 @@ class ApplicationController extends Controller
             'info',
             "Pengajuan di {$company->name} telah dibatalkan. Anda dapat mengajukan pendaftaran baru ke instansi tujuan lain."
         );
+    }
+
+    public function confirmRejection(Request $request, Internship $internship): RedirectResponse
+    {
+        $user = Auth::user();
+        $student = $user->student;
+
+        if (! $student || ($internship->student_id !== $student->id && ! $internship->group?->members()->where('student_id', $student->id)->exists())) {
+            abort(403, 'Akses tidak sah.');
+        }
+
+        $validated = $request->validate([
+            'rejection_reason' => ['required', 'string', 'max:5000'],
+        ], [
+            'rejection_reason.required' => 'Tuliskan alasan penolakan dari instansi sebelum mengonfirmasi status ditolak.',
+        ]);
+
+        if ($internship->status !== 'letter_issued') {
+            return back()->with('error', 'Konfirmasi penolakan hanya dapat dilakukan setelah Surat Rekomendasi diterbitkan.');
+        }
+
+        $company = $internship->company;
+        $rejectionReason = trim($validated['rejection_reason']);
+
+        $updated = DB::transaction(function () use ($internship, $user, $company, $rejectionReason): bool {
+            $currentInternship = Internship::query()
+                ->whereKey($internship->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($currentInternship->status !== 'letter_issued') {
+                return false;
+            }
+
+            $currentInternship->update([
+                'status' => 'rejected',
+                'student_rejection_reason' => $rejectionReason,
+            ]);
+
+            $studentIds = collect([(int) $currentInternship->student_id]);
+            if ($currentInternship->group_id !== null) {
+                $studentIds = $studentIds->merge(
+                    DB::table('internship_group_members')
+                        ->where('group_id', $currentInternship->group_id)
+                        ->pluck('student_id')
+                        ->map(fn ($studentId): int => (int) $studentId)
+                );
+            }
+
+            $recipientUserIds = DB::table('students')
+                ->whereIn('id', $studentIds->unique())
+                ->pluck('user_id');
+            $applicationCode = $currentInternship->applicationCode();
+
+            foreach ($recipientUserIds as $recipientUserId) {
+                Notification::create([
+                    'user_id' => $recipientUserId,
+                    'title' => 'Pengajuan KP Ditolak oleh Instansi',
+                    'message' => "Pengajuan KP Anda ({$applicationCode}) di {$company->name} telah dinyatakan ditolak oleh instansi. Alasan: {$rejectionReason} Anda dapat mengajukan KP baru.",
+                    'is_read' => false,
+                ]);
+            }
+
+            User::query()->where('role', 'admin')->get()->each(function (User $admin) use ($user, $company, $applicationCode, $rejectionReason): void {
+                Notification::create([
+                    'user_id' => $admin->id,
+                    'title' => 'Laporan Penolakan KP oleh Instansi',
+                    'message' => "{$user->name} ({$applicationCode}) mengonfirmasi ditolak oleh {$company->name}. Alasan: {$rejectionReason}",
+                    'is_read' => false,
+                ]);
+            });
+
+            return true;
+        });
+
+        if (! $updated) {
+            return back()->with('error', 'Status pengajuan sudah berubah dan tidak dapat dikonfirmasi kembali.');
+        }
+
+        return redirect()->route('mahasiswa.dashboard')->with(
+            'success',
+            "Pengajuan KP di {$company->name} resmi ditolak. Alasan telah disampaikan kepada Admin dan Anda dapat mengajukan KP baru."
+        );
+    }
+
+    /**
+     * Unduh atau cetak Surat Rekomendasi KP yang telah diterbitkan Admin Jurusan.
+     */
+    public function downloadRecommendationLetter(Internship $internship): View|BinaryFileResponse|StreamedResponse|RedirectResponse
+    {
+        $student = Auth::user()->student;
+
+        if (! $student || ($internship->student_id !== $student->id && ! $internship->group?->members()->where('student_id', $student->id)->exists())) {
+            abort(403, 'Akses tidak sah.');
+        }
+
+        if (! in_array($internship->status, ['letter_issued', 'approved', 'in_progress', 'completed'], true)) {
+            return redirect()->route('mahasiswa.dashboard')->with(
+                'error',
+                'Surat Rekomendasi belum diterbitkan oleh Admin Jurusan.'
+            );
+        }
+
+        if ($internship->recommendation_letter_path) {
+            $disk = UploadStorage::resolveDiskWithFile($internship->recommendation_letter_path);
+            if ($disk !== null) {
+                $extension = strtolower(pathinfo($internship->recommendation_letter_path, PATHINFO_EXTENSION));
+                $downloadName = 'surat-rekomendasi-'.Str::slug($internship->applicationCode());
+                if ($extension !== '') {
+                    $downloadName .= '.'.$extension;
+                }
+
+                return $disk->download($internship->recommendation_letter_path, $downloadName, [
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+        }
+
+        $internship->load([
+            'company',
+            'student.user',
+            'group.leader.user',
+            'group.members.student.user',
+        ]);
+
+        return view('student.applications.recommendation-letter', [
+            'internship' => $internship,
+        ]);
     }
 }

@@ -59,7 +59,7 @@
                     @endif
                     @if ($sidang->presentation_file)
                         <div style="margin-top: {{ $sidang->student_notes ? '6px' : '0' }};">
-                            <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($sidang->presentation_file) }}" target="_blank" rel="noopener noreferrer" class="text-link">
+                            <a href="{{ \App\Support\UploadStorage::url($sidang->presentation_file) }}" target="_blank" rel="noopener noreferrer" class="text-link">
                                 Lihat Berkas Presentasi Sidang &gt;
                             </a>
                         </div>

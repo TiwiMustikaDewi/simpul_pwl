@@ -740,10 +740,11 @@
             @if (session('info'))
                 @php
                     $studentInfoMessage = (string) session('info');
-                    if (preg_match('/^Kamu sudah memiliki pengajuan KP aktif berstatus: (PENDING|APPROVED|IN_PROGRESS)\.$/', $studentInfoMessage, $statusMatch)) {
+                    if (preg_match('/^Kamu sudah memiliki pengajuan KP aktif berstatus: (PENDING|LETTER_ISSUED|APPROVED|IN_PROGRESS)\.$/', $studentInfoMessage, $statusMatch)) {
                         $studentInfoMessage = match ($statusMatch[1]) {
-                            'PENDING' => 'Pengajuan Kuliah Praktik kamu sedang menunggu verifikasi dari Admin Jurusan.',
-                            'APPROVED' => 'Pengajuan Kuliah Praktik kamu telah disetujui.',
+                            'PENDING' => 'Pengajuan Kuliah Praktik kamu sedang menunggu verifikasi berkas dari Admin Jurusan.',
+                            'LETTER_ISSUED' => 'Surat Rekomendasi KP kamu sudah terbit dan menunggu konfirmasi penerimaan dari instansi.',
+                            'APPROVED' => 'Pengajuan Kuliah Praktik kamu telah diterima oleh instansi.',
                             'IN_PROGRESS' => 'Kuliah Praktik kamu sedang berjalan.',
                         };
                     }
@@ -941,6 +942,7 @@
 </script>
 
 @include('partials.simpul-feedback-modal')
+@include('partials.session-timeout')
 @stack('scripts')
 </body>
 </html>

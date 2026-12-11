@@ -58,55 +58,68 @@
 
         <!-- FORM UNGGAH LAPORAN -->
         <div class="panel">
-            <h3 style="font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-                <iconify-icon icon="lucide:upload-cloud" width="18" height="18" style="color: var(--brand-primary);"></iconify-icon>
-                <span>Unggah Naskah Laporan KP</span>
-            </h3>
-
-            <form action="{{ route('mahasiswa.reports.store') }}" method="POST" enctype="multipart/form-data">
-                @csrf
-
-                @php
-                    $defaultReportTitle = $reports->first()?->title
-                        ?? (str_starts_with((string) $internship->title, 'Kuliah Praktik di ') ? '' : $internship->title);
-                @endphp
-
-                <div style="margin-bottom: 14px;">
-                    <label for="title" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Judul Laporan Akhir KP <span style="color: #ef4444; font-weight: 700;">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        name="title"
-                        id="title"
-                        value="{{ old('title', $defaultReportTitle) }}"
-                        required
-                        placeholder="Contoh: Pengembangan Sistem Informasi Pelayanan Publik Berbasis Web"
-                        style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
-                    >
-                    <small style="display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted);">
-                        Judul ini otomatis digunakan sebagai judul KP yang diujikan saat pendaftaran sidang.
-                    </small>
+            @if ($internship->status === 'completed')
+                <h3 style="font-size: 15px; font-weight: 700; color: #065f46; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                    <iconify-icon icon="lucide:lock" width="18" height="18"></iconify-icon>
+                    <span>Laporan Akhir Dikunci (KP Selesai)</span>
+                </h3>
+                <div class="alert-box success" style="margin: 0; font-size: 12.5px;">
+                    <iconify-icon icon="lucide:check-circle-2" width="18" height="18" aria-hidden="true"></iconify-icon>
+                    <div>
+                        KP Anda sudah dinyatakan selesai (lulus sidang). Judul KP (<strong>{{ $internship->title }}</strong>) dan arsip naskah laporan akhir tidak dapat diubah atau diunggah ulang.
+                    </div>
                 </div>
+            @else
+                <h3 style="font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+                    <iconify-icon icon="lucide:upload-cloud" width="18" height="18" style="color: var(--brand-primary);"></iconify-icon>
+                    <span>Unggah Naskah Laporan KP</span>
+                </h3>
 
-                <div style="margin-bottom: 16px;">
-                    <label for="report_file" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
-                        Berkas Naskah (PDF, DOC, DOCX - Maks. 10MB) <span style="color: #ef4444; font-weight: 700;">*</span>
-                    </label>
-                    <input
-                        type="file"
-                        name="report_file"
-                        id="report_file"
-                        required
-                        accept=".pdf,.doc,.docx"
-                        style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #f8fbff;"
-                    >
-                </div>
+                <form action="{{ route('mahasiswa.reports.store') }}" method="POST" enctype="multipart/form-data">
+                    @csrf
 
-                <button type="submit" class="btn-brand" style="width: 100%; justify-content: center;">
-                    Unggah Naskah Laporan
-                </button>
-            </form>
+                    @php
+                        $defaultReportTitle = $reports->first()?->title
+                            ?? (str_starts_with((string) $internship->title, 'Kuliah Praktik di ') ? '' : $internship->title);
+                    @endphp
+
+                    <div style="margin-bottom: 14px;">
+                        <label for="title" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                            Judul Laporan Akhir KP <span style="color: #ef4444; font-weight: 700;">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="title"
+                            id="title"
+                            value="{{ old('title', $defaultReportTitle) }}"
+                            required
+                            placeholder="Contoh: Pengembangan Sistem Informasi Pelayanan Publik Berbasis Web"
+                            style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;"
+                        >
+                        <small style="display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted);">
+                            Judul ini otomatis digunakan sebagai judul KP yang diujikan saat pendaftaran sidang.
+                        </small>
+                    </div>
+
+                    <div style="margin-bottom: 16px;">
+                        <label for="report_file" style="font-weight: 600; font-size: 12.5px; display: block; margin-bottom: 5px;">
+                            Berkas Naskah (PDF, DOC, DOCX - Maks. 10MB) <span style="color: #ef4444; font-weight: 700;">*</span>
+                        </label>
+                        <input
+                            type="file"
+                            name="report_file"
+                            id="report_file"
+                            required
+                            accept=".pdf,.doc,.docx"
+                            style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #f8fbff;"
+                        >
+                    </div>
+
+                    <button type="submit" class="btn-brand" style="width: 100%; justify-content: center;">
+                        Unggah Naskah Laporan
+                    </button>
+                </form>
+            @endif
         </div>
 
         <!-- RIWAYAT LAPORAN & CATATAN DOSEN -->

@@ -103,240 +103,7 @@
 
         <!-- KOLOM KIRI (KOLOM UTAMA) -->
         <div>
-            @if (! $sidang)
-                <!-- TAHAP 1: BELUM MENDAFTAR (LANGKAH-LANGKAH PENDAFTARAN SIDANG) -->
-                <div class="panel">
-                    <div class="panel-title">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <iconify-icon icon="lucide:clipboard-check" width="18" height="18" style="color: var(--brand-primary);"></iconify-icon>
-                            <span>Formulir Pengajuan Sidang KP</span>
-                        </div>
-                        <span class="badge-status warning">
-                            <iconify-icon icon="lucide:clock" width="12" height="12"></iconify-icon>
-                            <span>Siap Diajukan</span>
-                        </span>
-                    </div>
-
-                    <!-- RINGKASAN KP YANG AKAN DIUJIKAN -->
-                    <div style="background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 22px; margin-bottom: 22px;">
-                        <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin-bottom: 6px;">
-                            Judul Kuliah Praktik Yang Diujikan
-                        </div>
-                        <div style="font-size: 16px; font-weight: 600; color: #1e3a8a; line-height: 1.45; margin-bottom: 12px;">
-                            {{ $displayTitle ?: $internship->title }}
-                        </div>
-
-                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: #475569;">
-                            <div style="display: inline-flex; align-items: center; gap: 5px;">
-                                <iconify-icon icon="lucide:building-2" width="15" height="15" style="color: #64748b;"></iconify-icon>
-                                <span>{{ $internship->company->name }}</span>
-                            </div>
-                            <span style="color: #cbd5e1;">•</span>
-                            <div style="display: inline-flex; align-items: center; gap: 5px;">
-                                <iconify-icon icon="lucide:graduation-cap" width="15" height="15" style="color: #64748b;"></iconify-icon>
-                                <span>Pembimbing: {{ $internship->supervisor?->user?->name ?? 'Belum ditentukan' }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- CHECKLIST KELENGKAPAN SYARAT AKADEMIK -->
-                    <div style="margin-bottom: 24px;">
-                        <h4 style="font-size: 13.5px; font-weight: 600; color: #0f172a; margin: 0 0 12px 0;">
-                            Pemeriksaan Kelayakan Berkas Sidang:
-                        </h4>
-
-                        <div style="display: flex; flex-direction: column; gap: 10px;">
-                            <!-- ITEM 1: LOGBOOK -->
-                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: {{ $requirements['logs_approved'] ? '#f0fdf4' : '#fffbeb' }}; border: 1px solid {{ $requirements['logs_approved'] ? '#bbf7d0' : '#fde68a' }}; border-radius: 10px;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <iconify-icon icon="{{ $requirements['logs_approved'] ? 'lucide:check-circle' : 'lucide:clock-3' }}" width="18" height="18" style="color: {{ $requirements['logs_approved'] ? '#16a34a' : '#d97706' }};"></iconify-icon>
-                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Logbook Aktivitas Kerja Harian ({{ $internship->logs->count() }} kegiatan)</div>
-                                </div>
-                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['logs_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['logs_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
-                                    {{ $requirements['logs_approved'] ? 'Disetujui pembimbing' : 'Belum semua disetujui' }}
-                                </span>
-                            </div>
-
-                            <!-- ITEM 2: LAPORAN AKHIR -->
-                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: {{ $requirements['report_approved'] ? '#f0fdf4' : '#fffbeb' }}; border: 1px solid {{ $requirements['report_approved'] ? '#bbf7d0' : '#fde68a' }}; border-radius: 10px;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <iconify-icon icon="{{ $requirements['report_approved'] ? 'lucide:check-circle' : 'lucide:clock-3' }}" width="18" height="18" style="color: {{ $requirements['report_approved'] ? '#16a34a' : '#d97706' }};"></iconify-icon>
-                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Naskah Laporan Akhir KP</div>
-                                </div>
-                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['report_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['report_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
-                                    {{ $requirements['report_approved'] ? 'Disetujui pembimbing' : 'Belum disetujui' }}
-                                </span>
-                            </div>
-
-                            <!-- ITEM 3: PERSETUJUAN PEMBIMBING -->
-                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <iconify-icon icon="lucide:check-circle" width="18" height="18" style="color: #16a34a;"></iconify-icon>
-                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Validasi Pembimbing Jurusan</div>
-                                </div>
-                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['report_approved'] && $requirements['logs_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['report_approved'] && $requirements['logs_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
-                                    {{ $requirements['report_approved'] && $requirements['logs_approved'] ? 'Persyaratan disetujui' : 'Menunggu persetujuan dosen' }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- FORM PENDAFTARAN & USULAN JADWAL -->
-                    <form action="{{ route('mahasiswa.sidang.store') }}" method="POST" enctype="multipart/form-data">
-                        @csrf
-
-                        <!-- JUDUL FINAL SIDANG KP -->
-                        <div style="margin-bottom: 20px;">
-                            <label for="internship_title" style="display: block; margin-bottom: 8px;">
-                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
-                                    <iconify-icon icon="lucide:file-text" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
-                                    <span>Judul Kuliah Praktik yang Diujikan</span>
-                                </div>
-                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
-                                    Terisi otomatis dari judul laporan akhir yang diunggah. Anda dapat menyesuaikannya jika ada perbaikan redaksi final.
-                                </div>
-                            </label>
-                            <input
-                                type="text"
-                                name="internship_title"
-                                id="internship_title"
-                                value="{{ old('internship_title', $displayTitle ?: $internship->title) }}"
-                                maxlength="255"
-                                style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px;"
-                            >
-                        </div>
-
-                        <!-- USULAN TANGGAL & WAKTU PELAKSANAAN -->
-                        <div style="margin-bottom: 20px;">
-                            <label for="proposed_date" style="display: block; margin-bottom: 6px;">
-                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
-                                    <iconify-icon icon="lucide:calendar" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
-                                    <span>Usulan Rencana Tanggal &amp; Waktu Sidang <span style="color: #ef4444; font-weight: 700;">*</span></span>
-                                </div>
-                            </label>
-                            <input
-                                type="datetime-local"
-                                name="proposed_date"
-                                id="proposed_date"
-                                value="{{ old('proposed_date') }}"
-                                required
-                                style="width: 100%; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; background: #ffffff; color: #0f172a;"
-                            >
-                            @error('proposed_date')
-                                <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <!-- PILIH RUANG SEMINAR & STATUS KETERSEDIAAN -->
-                        <div style="margin-bottom: 20px;">
-                            <div style="margin-bottom: 8px;">
-                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
-                                    <iconify-icon icon="lucide:door-open" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
-                                    <span>Pilih Ruang Seminar <span style="color: #ef4444; font-weight: 700;">*</span></span>
-                                </div>
-                            </div>
-
-                            <div class="sidang-grid-2col" id="studentRoomGrid" style="margin-bottom: 8px;">
-                                @foreach ($rooms as $roomName)
-                                    @php
-                                        $roomBookings = $upcomingBookings->where('room', $roomName);
-                                        $isChecked = old('proposed_room') === $roomName;
-                                    @endphp
-                                    <label
-                                        class="student-room-option"
-                                        data-room="{{ $roomName }}"
-                                        style="display: flex; flex-direction: column; gap: 6px; padding: 13px 14px; border: 1.5px solid {{ $isChecked ? 'var(--brand-primary)' : '#cbd5e1' }}; border-radius: 12px; background: {{ $isChecked ? '#eff6ff' : '#ffffff' }}; cursor: pointer; transition: all .18s ease;"
-                                    >
-                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                                            <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #0f172a;">
-                                                <input
-                                                    type="radio"
-                                                    name="proposed_room"
-                                                    value="{{ $roomName }}"
-                                                    {{ $isChecked ? 'checked' : '' }}
-                                                    required
-                                                >
-                                                <span>{{ $roomName }}</span>
-                                            </span>
-                                            <span
-                                                class="room-status-badge"
-                                                style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: #ecfdf5; color: #047857;"
-                                            >
-                                                Tersedia
-                                            </span>
-                                        </div>
-                                        <div style="font-size: 11px; color: #64748b; line-height: 1.4;">
-                                            @if ($roomBookings->isEmpty())
-                                                Belum ada jadwal terbooking
-                                            @else
-                                                {{ $roomBookings->count() }} jadwal terbooking
-                                            @endif
-                                        </div>
-                                    </label>
-                                @endforeach
-                            </div>
-                            @error('proposed_room')
-                                <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <!-- UNGGAH SLIDE PRESENTASI -->
-                        <div style="margin-bottom: 20px;">
-                            <label for="presentation_file" style="display: block; margin-bottom: 6px;">
-                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
-                                    <iconify-icon icon="lucide:presentation" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
-                                    <span>Unggah Draf Slide Presentasi Sidang</span>
-                                    <span style="font-size: 11px; color: #94a3b8; font-weight: 400;">(Opsional)</span>
-                                </div>
-                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
-                                    PDF, PPT, PPTX, atau ZIP (maksimal 20MB)
-                                </div>
-                            </label>
-                            <input
-                                type="file"
-                                name="presentation_file"
-                                id="presentation_file"
-                                accept=".pdf,.ppt,.pptx,.zip"
-                                style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: #f8fafc;"
-                            >
-                        </div>
-
-                        <!-- CATATAN / KETERANGAN TAMBAHAN -->
-                        <div style="margin-bottom: 20px;">
-                            <label for="student_notes" style="display: block; margin-bottom: 6px;">
-                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
-                                    <iconify-icon icon="lucide:message-square" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
-                                    <span>Catatan Tambahan untuk Admin Jurusan</span>
-                                    <span style="font-size: 11px; color: #94a3b8; font-weight: 400;">(Opsional)</span>
-                                </div>
-                            </label>
-                            <textarea
-                                name="student_notes"
-                                id="student_notes"
-                                rows="3"
-                                style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; line-height: 1.5; resize: vertical;"
-                            >{{ old('student_notes') }}</textarea>
-                        </div>
-
-                        <!-- PERNYATAAN INTEGRITAS -->
-                        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; margin-bottom: 22px;">
-                            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 12.5px; color: #1e40af; line-height: 1.5;">
-                                <input type="checkbox" required style="margin-top: 3px; accent-color: var(--brand-primary);">
-                                <span>
-                                    Saya menyatakan bahwa seluruh kegiatan logbook dan naskah laporan akhir yang diajukan sudah lengkap serta siap diuji dalam Sidang Kuliah Praktik. <span style="color: #ef4444; font-weight: 700;">*</span>
-                                </span>
-                            </label>
-                        </div>
-
-                        <div style="display: flex; justify-content: flex-end;">
-                            <button type="submit" class="btn-brand sidang-submit-button" style="padding: 12px 28px; font-size: 13.5px;" @if (! $requirementsMet) disabled aria-disabled="true" @endif>
-                                <iconify-icon icon="lucide:send" width="16" height="16"></iconify-icon>
-                                <span>Ajukan Pendaftaran Sidang Sekarang</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            @else
+            @if ($sidang)
                 <!-- TAHAP 2: SUDAH MENDAFTAR (STATUS PENJADWALAN & EVALUASI SIDANG) -->
                 @php
                     $statusMap = [
@@ -546,8 +313,10 @@
 
                     <!-- CATATAN PENGUJI / ADMIN -->
                     @if ($sidang->notes)
-                        <div style="padding: 14px 18px; background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid var(--brand-primary); border-radius: 10px; font-size: 13px; line-height: 1.55;">
-                            <div style="font-weight: 600; color: #1d4ed8; margin-bottom: 3px;">Catatan Dewan Penguji &amp; Admin:</div>
+                        <div style="padding: 14px 18px; background: {{ $sidang->status === 'rejected' ? '#fef2f2' : '#eff6ff' }}; border: 1px solid {{ $sidang->status === 'rejected' ? '#fecaca' : '#bfdbfe' }}; border-left: 4px solid {{ $sidang->status === 'rejected' ? '#dc2626' : 'var(--brand-primary)' }}; border-radius: 10px; font-size: 13px; line-height: 1.55;">
+                            <div style="font-weight: 600; color: {{ $sidang->status === 'rejected' ? '#991b1b' : '#1d4ed8' }}; margin-bottom: 3px;">
+                                {{ $sidang->status === 'rejected' ? 'Alasan Penolakan dari Admin Jurusan:' : 'Catatan Dewan Penguji & Admin:' }}
+                            </div>
                             <div style="color: #334155;">{{ $sidang->notes }}</div>
                         </div>
                     @endif
@@ -561,6 +330,241 @@
                             </a>
                         </div>
                     @endif
+                </div>
+            @endif
+
+            @if (! $sidang || $sidang->status === 'rejected')
+                <!-- TAHAP 1 / PENGAJUAN ULANG: FORMULIR PENDAFTARAN SIDANG -->
+                <div class="panel">
+                    <div class="panel-title">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <iconify-icon icon="lucide:clipboard-check" width="18" height="18" style="color: var(--brand-primary);"></iconify-icon>
+                            <span>{{ $sidang?->status === 'rejected' ? 'Formulir Pengajuan Ulang Sidang KP' : 'Formulir Pengajuan Sidang KP' }}</span>
+                        </div>
+                        <span class="badge-status warning">
+                            <iconify-icon icon="lucide:clock" width="12" height="12"></iconify-icon>
+                            <span>{{ $sidang?->status === 'rejected' ? 'Perlu Diajukan Ulang' : 'Siap Diajukan' }}</span>
+                        </span>
+                    </div>
+
+                    <!-- RINGKASAN KP YANG AKAN DIUJIKAN -->
+                    <div style="background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 22px; margin-bottom: 22px;">
+                        <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin-bottom: 6px;">
+                            Judul Kuliah Praktik Yang Diujikan
+                        </div>
+                        <div style="font-size: 16px; font-weight: 600; color: #1e3a8a; line-height: 1.45; margin-bottom: 12px;">
+                            {{ $displayTitle ?: $internship->title }}
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: #475569;">
+                            <div style="display: inline-flex; align-items: center; gap: 5px;">
+                                <iconify-icon icon="lucide:building-2" width="15" height="15" style="color: #64748b;"></iconify-icon>
+                                <span>{{ $internship->company->name }}</span>
+                            </div>
+                            <span style="color: #cbd5e1;">•</span>
+                            <div style="display: inline-flex; align-items: center; gap: 5px;">
+                                <iconify-icon icon="lucide:graduation-cap" width="15" height="15" style="color: #64748b;"></iconify-icon>
+                                <span>Pembimbing: {{ $internship->supervisor?->user?->name ?? 'Belum ditentukan' }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CHECKLIST KELENGKAPAN SYARAT AKADEMIK -->
+                    <div style="margin-bottom: 24px;">
+                        <h4 style="font-size: 13.5px; font-weight: 600; color: #0f172a; margin: 0 0 12px 0;">
+                            Pemeriksaan Kelayakan Berkas Sidang:
+                        </h4>
+
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <!-- ITEM 1: LOGBOOK -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: {{ $requirements['logs_approved'] ? '#f0fdf4' : '#fffbeb' }}; border: 1px solid {{ $requirements['logs_approved'] ? '#bbf7d0' : '#fde68a' }}; border-radius: 10px;">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <iconify-icon icon="{{ $requirements['logs_approved'] ? 'lucide:check-circle' : 'lucide:clock-3' }}" width="18" height="18" style="color: {{ $requirements['logs_approved'] ? '#16a34a' : '#d97706' }};"></iconify-icon>
+                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Logbook Aktivitas Kerja Harian ({{ $internship->logs->count() }} kegiatan)</div>
+                                </div>
+                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['logs_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['logs_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
+                                    {{ $requirements['logs_approved'] ? 'Disetujui pembimbing' : 'Belum semua disetujui' }}
+                                </span>
+                            </div>
+
+                            <!-- ITEM 2: LAPORAN AKHIR -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: {{ $requirements['report_approved'] ? '#f0fdf4' : '#fffbeb' }}; border: 1px solid {{ $requirements['report_approved'] ? '#bbf7d0' : '#fde68a' }}; border-radius: 10px;">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <iconify-icon icon="{{ $requirements['report_approved'] ? 'lucide:check-circle' : 'lucide:clock-3' }}" width="18" height="18" style="color: {{ $requirements['report_approved'] ? '#16a34a' : '#d97706' }};"></iconify-icon>
+                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Naskah Laporan Akhir KP</div>
+                                </div>
+                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['report_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['report_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
+                                    {{ $requirements['report_approved'] ? 'Disetujui pembimbing' : 'Belum disetujui' }}
+                                </span>
+                            </div>
+
+                            <!-- ITEM 3: PERSETUJUAN PEMBIMBING -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <iconify-icon icon="lucide:check-circle" width="18" height="18" style="color: #16a34a;"></iconify-icon>
+                                    <div style="font-size: 13px; font-weight: 600; color: #166534;">Validasi Pembimbing Jurusan</div>
+                                </div>
+                                <span style="font-size: 11px; font-weight: 500; color: {{ $requirements['report_approved'] && $requirements['logs_approved'] ? '#15803d' : '#b45309' }}; background: {{ $requirements['report_approved'] && $requirements['logs_approved'] ? '#dcfce7' : '#fef3c7' }}; padding: 2px 8px; border-radius: 6px;">
+                                    {{ $requirements['report_approved'] && $requirements['logs_approved'] ? 'Persyaratan disetujui' : 'Menunggu persetujuan dosen' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FORM PENDAFTARAN & USULAN JADWAL -->
+                    <form action="{{ route('mahasiswa.sidang.store') }}" method="POST" enctype="multipart/form-data">
+                        @csrf
+
+                        <!-- JUDUL FINAL SIDANG KP -->
+                        <div style="margin-bottom: 20px;">
+                            <label for="internship_title" style="display: block; margin-bottom: 8px;">
+                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                                    <iconify-icon icon="lucide:file-text" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
+                                    <span>Judul Kuliah Praktik yang Diujikan</span>
+                                </div>
+                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
+                                    Terisi otomatis dari judul laporan akhir yang diunggah. Anda dapat menyesuaikannya jika ada perbaikan redaksi final.
+                                </div>
+                            </label>
+                            <input
+                                type="text"
+                                name="internship_title"
+                                id="internship_title"
+                                value="{{ old('internship_title', $displayTitle ?: $internship->title) }}"
+                                maxlength="255"
+                                style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px;"
+                            >
+                        </div>
+
+                        <!-- USULAN TANGGAL & WAKTU PELAKSANAAN -->
+                        <div style="margin-bottom: 20px;">
+                            <label for="proposed_date" style="display: block; margin-bottom: 6px;">
+                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                                    <iconify-icon icon="lucide:calendar" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
+                                    <span>Usulan Rencana Tanggal &amp; Waktu Sidang <span style="color: #ef4444; font-weight: 700;">*</span></span>
+                                </div>
+                            </label>
+                            <input
+                                type="datetime-local"
+                                name="proposed_date"
+                                id="proposed_date"
+                                value="{{ old('proposed_date', $sidang?->proposed_date?->format('Y-m-d\TH:i')) }}"
+                                required
+                                style="width: 100%; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; background: #ffffff; color: #0f172a;"
+                            >
+                            @error('proposed_date')
+                                <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <!-- PILIH RUANG SEMINAR & STATUS KETERSEDIAAN -->
+                        <div style="margin-bottom: 20px;">
+                            <div style="margin-bottom: 8px;">
+                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                                    <iconify-icon icon="lucide:door-open" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
+                                    <span>Pilih Ruang Seminar <span style="color: #ef4444; font-weight: 700;">*</span></span>
+                                </div>
+                            </div>
+
+                            <div class="sidang-grid-2col" id="studentRoomGrid" style="margin-bottom: 8px;">
+                                @foreach ($rooms as $roomName)
+                                    @php
+                                        $roomBookings = $upcomingBookings->where('room', $roomName);
+                                        $isChecked = old('proposed_room', $sidang?->proposed_room) === $roomName;
+                                    @endphp
+                                    <label
+                                        class="student-room-option"
+                                        data-room="{{ $roomName }}"
+                                        style="display: flex; flex-direction: column; gap: 6px; padding: 13px 14px; border: 1.5px solid {{ $isChecked ? 'var(--brand-primary)' : '#cbd5e1' }}; border-radius: 12px; background: {{ $isChecked ? '#eff6ff' : '#ffffff' }}; cursor: pointer; transition: all .18s ease;"
+                                    >
+                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                            <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #0f172a;">
+                                                <input
+                                                    type="radio"
+                                                    name="proposed_room"
+                                                    value="{{ $roomName }}"
+                                                    {{ $isChecked ? 'checked' : '' }}
+                                                    required
+                                                >
+                                                <span>{{ $roomName }}</span>
+                                            </span>
+                                            <span
+                                                class="room-status-badge"
+                                                style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: #ecfdf5; color: #047857;"
+                                            >
+                                                Tersedia
+                                            </span>
+                                        </div>
+                                        <div style="font-size: 11px; color: #64748b; line-height: 1.4;">
+                                            @if ($roomBookings->isEmpty())
+                                                Belum ada jadwal terbooking
+                                            @else
+                                                {{ $roomBookings->count() }} jadwal terbooking
+                                            @endif
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('proposed_room')
+                                <div style="font-size: 11.5px; color: #ef4444; margin-top: 4px;">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <!-- UNGGAH SLIDE PRESENTASI -->
+                        <div style="margin-bottom: 20px;">
+                            <label for="presentation_file" style="display: block; margin-bottom: 6px;">
+                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                                    <iconify-icon icon="lucide:presentation" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
+                                    <span>Unggah Draf Slide Presentasi Sidang</span>
+                                    <span style="font-size: 11px; color: #94a3b8; font-weight: 400;">(Opsional)</span>
+                                </div>
+                                <div style="font-size: 11.5px; color: #64748b; font-weight: 400; margin-top: 3px; line-height: 1.4;">
+                                    PDF, PPT, PPTX, atau ZIP (maksimal 20MB){{ $sidang?->presentation_file ? ' · Kosongkan jika masih memakai slide sebelumnya.' : '' }}
+                                </div>
+                            </label>
+                            <input
+                                type="file"
+                                name="presentation_file"
+                                id="presentation_file"
+                                accept=".pdf,.ppt,.pptx,.zip"
+                                style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: #f8fafc;"
+                            >
+                        </div>
+
+                        <!-- CATATAN / KETERANGAN TAMBAHAN -->
+                        <div style="margin-bottom: 20px;">
+                            <label for="student_notes" style="display: block; margin-bottom: 6px;">
+                                <div style="font-size: 13px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                                    <iconify-icon icon="lucide:message-square" width="15" height="15" style="color: var(--brand-primary);"></iconify-icon>
+                                    <span>Catatan Tambahan untuk Admin Jurusan</span>
+                                    <span style="font-size: 11px; color: #94a3b8; font-weight: 400;">(Opsional)</span>
+                                </div>
+                            </label>
+                            <textarea
+                                name="student_notes"
+                                id="student_notes"
+                                rows="3"
+                                style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; line-height: 1.5; resize: vertical;"
+                            >{{ old('student_notes', $sidang?->student_notes) }}</textarea>
+                        </div>
+
+                        <!-- PERNYATAAN INTEGRITAS -->
+                        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; margin-bottom: 22px;">
+                            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 12.5px; color: #1e40af; line-height: 1.5;">
+                                <input type="checkbox" required style="margin-top: 3px; accent-color: var(--brand-primary);">
+                                <span>
+                                    Saya menyatakan bahwa seluruh kegiatan logbook dan naskah laporan akhir yang diajukan sudah lengkap serta siap diuji dalam Sidang Kuliah Praktik. <span style="color: #ef4444; font-weight: 700;">*</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end;">
+                            <button type="submit" class="btn-brand sidang-submit-button" style="padding: 12px 28px; font-size: 13.5px;" @if (! $requirementsMet) disabled aria-disabled="true" @endif>
+                                <iconify-icon icon="lucide:send" width="16" height="16"></iconify-icon>
+                                <span>{{ $sidang?->status === 'rejected' ? 'Ajukan Ulang Pendaftaran Sidang' : 'Ajukan Pendaftaran Sidang Sekarang' }}</span>
+                            </button>
+                        </div>
+                    </form>
                 </div>
             @endif
         </div>

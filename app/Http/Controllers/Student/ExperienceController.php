@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Internship;
 use App\Models\InternshipExperience;
+use App\Models\Notification;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -156,6 +158,18 @@ class ExperienceController extends Controller
                 'is_validated' => false,
             ]
         );
+
+        $completedInternship->loadMissing('company');
+        $companyName = $completedInternship->company?->name ?? 'instansi tujuan';
+        $adminIds = User::query()->where('role', 'admin')->pluck('id');
+        foreach ($adminIds as $adminId) {
+            Notification::create([
+                'user_id' => $adminId,
+                'title' => 'Ulasan Alumni KP Baru',
+                'message' => "{$user->name} mengirim ulasan pengalaman KP di {$companyName} untuk divalidasi.",
+                'is_read' => false,
+            ]);
+        }
 
         return redirect()->route('mahasiswa.experiences.index')->with(
             'success',

@@ -155,6 +155,22 @@ class SidangController extends Controller
                     'updated_at' => now(),
                 ]);
 
+            $studentIds = collect([(int) DB::table('internships')->where('id', $sidang->internship_id)->value('student_id')]);
+            if ($sidang->group_id) {
+                $studentIds = $studentIds->merge(
+                    DB::table('internship_group_members')
+                        ->where('group_id', $sidang->group_id)
+                        ->pluck('student_id')
+                        ->map(fn ($id): int => (int) $id)
+                );
+            }
+            DB::table('students')
+                ->whereIn('id', $studentIds->filter()->unique()->values())
+                ->update([
+                    'status' => 'alumni',
+                    'updated_at' => now(),
+                ]);
+
             $notesMsg = $notes !== '' ? "\nCatatan: ".$notes : '';
             $recipientIds = $this->resolveInternshipRecipientUserIds(
                 (int) $sidang->student_user_id,

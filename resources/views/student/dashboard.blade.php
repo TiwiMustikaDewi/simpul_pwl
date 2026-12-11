@@ -270,6 +270,7 @@
                         $classificationData = $classification ?? \App\Support\KpClassification::forModel($internship);
                         $statusStyles = [
                             'pending_verification' => ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'border' => '#bfdbfe'],
+                            'letter_issued' => ['bg' => '#eef2ff', 'text' => '#4338ca', 'border' => '#c7d2fe'],
                             'approved_prep' => ['bg' => '#ecfdf5', 'text' => '#065f46', 'border' => '#a7f3d0'],
                             'field_work' => ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'border' => '#bfdbfe'],
                             'post_kp' => ['bg' => '#fef3c7', 'text' => '#92400e', 'border' => '#fde68a'],
@@ -372,8 +373,62 @@
                     </div>
 
                     @if ($internship->status === 'pending')
+                        <!-- BANNER MENUNGGU VERIFIKASI BERKAS ADMIN -->
+                        <div style="margin-top: 18px; padding: 18px 20px; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px;">
+                            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                                <div style="flex: 1; min-width: 240px;">
+                                    <div style="font-weight: 700; font-size: 13.5px; color: #1e40af; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                                        <iconify-icon icon="lucide:file-search" width="16" height="16" style="color: #2563eb;"></iconify-icon>
+                                        <span>Menunggu Verifikasi Berkas &amp; Penerbitan Surat Rekomendasi</span>
+                                    </div>
+                                    <p style="font-size: 12.5px; color: #1e3a8a; line-height: 1.5; margin: 0;">
+                                        Admin Jurusan sedang memeriksa dokumen KRS, Transkrip Nilai, dan tujuan KP Anda ke <strong>{{ $internship->company->name }}</strong>. Setelah disetujui, Surat Rekomendasi KP akan tersedia untuk diunduh.
+                                    </p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                    <form
+                                        action="{{ route('mahasiswa.applications.cancel', $internship->id) }}"
+                                        method="POST"
+                                        style="margin: 0;"
+                                        data-simpul-confirm="Konfirmasi batalkan pengajuan ini? Setelah dibatalkan, Anda dapat segera mengajukan ulang."
+                                        data-simpul-confirm-title="Batalkan Pengajuan KP"
+                                        data-simpul-confirm-label="Ya, Batalkan"
+                                        data-simpul-confirm-badge="Status KP"
+                                        data-simpul-confirm-tone="danger"
+                                    >
+                                        @csrf
+                                        <button type="submit" class="btn-outline-custom" style="padding: 8px 14px; font-size: 12px; border-radius: 20px; color: #b91c1c; border-color: #fecaca;">
+                                            <iconify-icon icon="lucide:x-circle" width="14" height="14"></iconify-icon>
+                                            <span>Batalkan Pengajuan</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    @elseif ($internship->status === 'letter_issued')
+                        <!-- BANNER SURAT REKOMENDASI TERBIT -->
+                        <div style="margin-top: 18px; padding: 18px 20px; background: #eef2ff; border: 1.5px solid #c7d2fe; border-radius: 12px;">
+                            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                                <div style="flex: 1; min-width: 240px;">
+                                    <div style="font-weight: 700; font-size: 13.5px; color: #3730a3; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                                        <iconify-icon icon="lucide:file-check-2" width="16" height="16" style="color: #4338ca;"></iconify-icon>
+                                        <span>Surat Rekomendasi KP Telah Diterbitkan</span>
+                                    </div>
+                                    <p style="font-size: 12.5px; color: #312e81; line-height: 1.5; margin: 0;">
+                                        Nomor Surat: <strong>{{ $internship->letter_number ?: $internship->applicationCode() }}</strong>. Unduh dan cetak surat rekomendasi ini untuk diserahkan ke <strong>{{ $internship->company->name }}</strong>. Jika diterima, klik tombol hijau tanpa mengisi alasan penolakan. Jika ditolak, isi alasan di bagian konfirmasi penolakan.
+                                    </p>
+                                </div>
+                                <div>
+                                    <a href="{{ route('mahasiswa.applications.recommendation-letter', $internship->id) }}" target="_blank" rel="noopener noreferrer" class="btn-brand" style="background: #4338ca; padding: 9px 18px; font-size: 12px; border-radius: 20px;">
+                                        <iconify-icon icon="lucide:download" width="14" height="14"></iconify-icon>
+                                        <span>Unduh / Cetak Surat Rekomendasi</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- BANNER KONFIRMASI PENERIMAAN DARI INSTANSI -->
-                        <div style="margin-top: 18px; padding: 18px 20px; background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px;">
+                        <div style="margin-top: 14px; padding: 18px 20px; background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px;">
                             <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
                                 <div style="flex: 1; min-width: 240px;">
                                     <div style="font-weight: 700; font-size: 13.5px; color: #92400e; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
@@ -381,7 +436,7 @@
                                         <span>Konfirmasi Pengumuman dari Instansi</span>
                                     </div>
                                     <p style="font-size: 12.5px; color: #78350f; line-height: 1.5; margin: 0;">
-                                        Apakah Anda sudah menerima pengumuman seleksi dari <strong>{{ $internship->company->name }}</strong>? Perbarui status kelulusan Anda untuk mengunci kuota tempat KP secara resmi.
+                                        Sudah mendapat kabar penerimaan dari <strong>{{ $internship->company->name }}</strong> setelah menyerahkan surat rekomendasi? Konfirmasi di sini untuk mengunci kuota tempat KP Anda.
                                     </p>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -403,41 +458,62 @@
                                     </form>
 
                                     <form
-                                        action="{{ route('mahasiswa.applications.cancel', $internship->id) }}"
+                                        action="{{ route('mahasiswa.applications.confirm-rejection', $internship->id) }}"
                                         method="POST"
-                                        style="margin: 0;"
-                                        data-simpul-confirm="Konfirmasi batalkan pengajuan atau tidak lolos seleksi? Setelah dibatalkan, Anda dapat segera mendaftar ke instansi lain."
-                                        data-simpul-confirm-title="Batalkan Pengajuan KP"
-                                        data-simpul-confirm-label="Ya, Batalkan"
+                                        style="margin: 0; flex: 1 1 280px; display: grid; gap: 8px;"
+                                        data-simpul-confirm="Apakah Anda yakin pengajuan ditolak oleh instansi? Alasan ini akan disampaikan kepada Admin."
+                                        data-simpul-confirm-title="Konfirmasi Penolakan Instansi"
+                                        data-simpul-confirm-label="Ya, Konfirmasi Ditolak"
                                         data-simpul-confirm-badge="Status KP"
                                         data-simpul-confirm-tone="danger"
                                     >
                                         @csrf
-                                        <button type="submit" class="btn-outline-custom" style="padding: 8px 14px; font-size: 12px; border-radius: 20px; color: #b91c1c; border-color: #fecaca;">
+                                        <label style="display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: #7f1d1d;">
+                                            <span>Alasan penolakan dari instansi (wajib jika ditolak)</span>
+                                            <textarea
+                                                name="rejection_reason"
+                                                rows="2"
+                                                maxlength="5000"
+                                                required
+                                                aria-label="Alasan penolakan dari instansi"
+                                                placeholder="Tuliskan alasan yang disampaikan oleh instansi."
+                                                style="width: 100%; padding: 9px 11px; border: 1px solid #fecaca; border-radius: 8px; resize: vertical; font: inherit;"
+                                            >{{ old('rejection_reason') }}</textarea>
+                                            @error('rejection_reason')
+                                                <span role="alert" style="font-weight: 500;">{{ $message }}</span>
+                                            @enderror
+                                        </label>
+                                        <button type="submit" class="btn-outline-custom" style="justify-self: start; padding: 8px 14px; font-size: 12px; border-radius: 20px; color: #b91c1c; border-color: #fecaca;">
                                             <iconify-icon icon="lucide:x-circle" width="14" height="14"></iconify-icon>
-                                            <span>Tidak Lolos / Batal</span>
+                                            <span>Konfirmasi Pengajuan Ditolak</span>
                                         </button>
                                     </form>
                                 </div>
                             </div>
                         </div>
                     @elseif ($internship->status === 'rejected')
-                        <!-- BANNER TEMPAT KP SUDAH DIISI / REJECTED -->
+                        <!-- BANNER PENGEMBALIAN / REJECTED -->
                         <div style="margin-top: 18px; padding: 18px 20px; background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px;">
                             <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
                                 <div style="flex: 1; min-width: 240px;">
                                     <div style="font-weight: 700; font-size: 13.5px; color: #991b1b; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
                                         <iconify-icon icon="lucide:alert-circle" width="16" height="16" style="color: #ef4444;"></iconify-icon>
-                                        <span>Tempat KP Sudah Diisi / Pengajuan Dialihkan</span>
+                                        <span>Pengajuan Ditolak ({{ $internship->applicationCode() }})</span>
                                     </div>
                                     <p style="font-size: 12.5px; color: #7f1d1d; line-height: 1.5; margin: 0;">
-                                        {{ $internship->admin_note ?? 'Tempat KP di instansi ini sudah terisi penuh oleh mahasiswa yang lebih dulu diterima. Silakan ajukan ke instansi tujuan lain.' }}
+                                        @if ($internship->student_rejection_reason)
+                                            <strong>Alasan penolakan dari instansi:</strong> {{ $internship->student_rejection_reason }}
+                                        @elseif ($internship->admin_note)
+                                            <strong>Catatan:</strong> {{ $internship->admin_note }}
+                                        @else
+                                            Silakan pilih instansi tujuan lain, lalu ajukan kembali.
+                                        @endif
                                     </p>
                                 </div>
                                 <div>
                                     <a href="{{ route('mahasiswa.applications.create') }}" class="btn-brand" style="padding: 8px 16px; font-size: 12px; border-radius: 20px;">
                                         <iconify-icon icon="lucide:send" width="14" height="14"></iconify-icon>
-                                        <span>Daftar ke Instansi Lain</span>
+                                        <span>Ajukan Kembali (ID Baru)</span>
                                     </a>
                                 </div>
                             </div>
@@ -464,6 +540,15 @@
                         </a>
                         <a href="{{ route('mahasiswa.companies.index') }}" class="btn-outline-custom">
                             <iconify-icon icon="lucide:search" width="16" height="16"></iconify-icon>
+                            <span>Eksplorasi Perusahaan Lain</span>
+                        </a>
+                    @elseif ($substage === 'letter_issued')
+                        <a href="{{ route('mahasiswa.applications.recommendation-letter', $internship) }}" target="_blank" rel="noopener noreferrer" class="btn-brand">
+                            <iconify-icon icon="lucide:download" width="16" height="16"></iconify-icon>
+                            <span>Unduh / Cetak Surat Rekomendasi</span>
+                        </a>
+                        <a href="{{ route('mahasiswa.companies.index') }}" class="btn-outline-custom">
+                            <iconify-icon icon="lucide:building-2" width="16" height="16"></iconify-icon>
                             <span>Eksplorasi Perusahaan Lain</span>
                         </a>
                     @elseif ($substage === 'approved_prep')

@@ -96,5 +96,9 @@
                 </div>
             </form>
         </section>
+
+        @include('partials.password-change-card', [
+            'action' => route('admin.profile.password'),
+        ])
     </div>
 @endsection

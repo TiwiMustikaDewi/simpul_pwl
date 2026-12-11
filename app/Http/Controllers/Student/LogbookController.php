@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Internship;
 use App\Models\InternshipLog;
 use App\Models\Student;
+use App\Support\UploadStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,18 @@ class LogbookController extends Controller
         $user = Auth::user();
         $student = $user->student;
 
-        $internship = $this->logbookEligibleInternshipQuery($student)->firstOrFail();
+        $internship = $student ? $this->logbookEligibleInternshipQuery($student, false)->first() : null;
+        if (! $internship) {
+            $hasCompleted = $student && $this->logbookEligibleInternshipQuery($student, true)
+                ->where('status', 'completed')
+                ->exists();
+
+            if ($hasCompleted) {
+                return back()->with('error', 'KP sudah selesai (lulus sidang). Logbook baru tidak dapat ditambahkan.');
+            }
+
+            abort(404);
+        }
 
         $validated = $request->validate([
             'date' => ['required', 'date'],
@@ -72,7 +84,7 @@ class LogbookController extends Controller
         ]);
 
         $documentationFile = $request->file('documentation_file');
-        $documentationPath = $documentationFile?->store('logbooks', 'public');
+        $documentationPath = $documentationFile ? UploadStorage::store($documentationFile, 'logbooks') : null;
 
         if ($documentationFile && $documentationPath === false) {
             throw new RuntimeException('Failed to store the uploaded logbook documentation.');
@@ -121,6 +133,10 @@ class LogbookController extends Controller
             abort(403);
         }
 
+        if ($internship->status === 'completed') {
+            return back()->with('error', 'KP sudah selesai (lulus sidang). Catatan logbook tidak dapat diubah.');
+        }
+
         if ($log->status !== 'revision') {
             return back()->with('error', 'Hanya logbook yang diminta untuk diperbaiki yang dapat diubah.');
         }
@@ -140,7 +156,7 @@ class LogbookController extends Controller
 
         $documentationPath = $log->documentation_path;
         if ($request->hasFile('documentation_file')) {
-            $documentationPath = $request->file('documentation_file')->store('logbooks', 'public');
+            $documentationPath = UploadStorage::store($request->file('documentation_file'), 'logbooks');
         }
 
         $log->update([
@@ -154,19 +170,22 @@ class LogbookController extends Controller
         return back()->with('success', 'Perbaikan catatan logbook berhasil disimpan.');
     }
 
-    private function logbookEligibleInternshipQuery(Student $student): Builder
+    private function logbookEligibleInternshipQuery(Student $student, bool $allowCompleted = true): Builder
     {
+        $statuses = $allowCompleted ? ['in_progress', 'completed'] : ['in_progress'];
+
         return Internship::query()
             ->where(function ($query) use ($student): void {
                 $query->where('student_id', $student->id)
                     ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
             })
-            ->where(function ($query): void {
-                $query->whereIn('status', ['in_progress', 'completed'])
+            ->where(function ($query) use ($statuses): void {
+                $query->whereIn('status', $statuses)
                     ->orWhere(function ($query): void {
                         $query->where('status', 'approved')
                             ->whereDate('start_date', '<=', now('Asia/Jakarta')->toDateString());
                     });
-            });
+            })
+            ->latest('id');
     }
 }

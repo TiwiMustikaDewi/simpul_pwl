@@ -8,6 +8,7 @@ use App\Models\Notification;
 use App\Models\SidangKp;
 use App\Models\User;
 use App\Support\SidangSchedule;
+use App\Support\UploadStorage;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -130,7 +131,7 @@ class SidangController extends Controller
 
         $filePath = $internship->sidang?->presentation_file;
         if ($request->hasFile('presentation_file')) {
-            $filePath = $request->file('presentation_file')->store('presentation_slides', 'public');
+            $filePath = UploadStorage::store($request->file('presentation_file'), 'presentation_slides');
         }
 
         $payload = [

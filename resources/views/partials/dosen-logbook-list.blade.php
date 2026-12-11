@@ -118,7 +118,7 @@
                     @if ($log->documentation_path || $log->documentation_url)
                         <div class="logbook-doc-links">
                             @if ($log->documentation_path)
-                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($log->documentation_path) }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                                <a href="{{ \App\Support\UploadStorage::url($log->documentation_path) }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
                                     <iconify-icon icon="lucide:file-image" width="14" height="14" aria-hidden="true"></iconify-icon>
                                     <span>Lihat file dokumentasi</span>
                                 </a>

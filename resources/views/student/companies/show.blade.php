@@ -31,6 +31,9 @@
             <p style="font-size: 13px; color: var(--muted); margin-top: 4px; max-width: 650px;">
                 {{ $company->address }}
             </p>
+            @if (! empty($company->description))
+                <p style="font-size: 13px; color: var(--text); margin-top: 10px; max-width: 720px; line-height: 1.6; white-space: pre-line;">{{ $company->description }}</p>
+            @endif
         </div>
 
         <div>

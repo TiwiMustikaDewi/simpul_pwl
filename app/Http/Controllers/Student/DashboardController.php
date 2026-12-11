@@ -21,7 +21,15 @@ class DashboardController extends Controller
 
         // Active / latest internship for this student
         $internship = null;
+        $rejectedApplications = collect();
         if ($student) {
+            $studentScope = function ($query) use ($student): void {
+                $query->where('student_id', $student->id)
+                    ->orWhereHas('group.members', function ($q) use ($student): void {
+                        $q->where('student_id', $student->id);
+                    });
+            };
+
             $internship = Internship::with([
                 'company',
                 'supervisor.user',
@@ -31,19 +39,22 @@ class DashboardController extends Controller
                 'sidang',
                 'experience',
             ])
-                ->where('student_id', $student->id)
-                ->orWhereHas('group.members', function ($q) use ($student) {
-                    $q->where('student_id', $student->id);
-                })
+                ->where($studentScope)
                 ->latest()
                 ->first();
+
+            $rejectedApplications = Internship::with('company')
+                ->where($studentScope)
+                ->where('status', 'rejected')
+                ->latest()
+                ->get();
         }
 
         // Determine actual classification & step from database state
         $classification = $internship ? KpClassification::forModel($internship) : null;
         $currentStep = 1;
         if ($internship && $classification) {
-            if ($classification['substage'] === 'pending_verification') {
+            if (in_array($classification['substage'], ['pending_verification', 'letter_issued'], true)) {
                 $currentStep = 1;
             } elseif ($classification['substage'] === 'approved_prep') {
                 $currentStep = 2;
@@ -73,6 +84,7 @@ class DashboardController extends Controller
             'user' => $user,
             'student' => $student,
             'internship' => $internship,
+            'rejectedApplications' => $rejectedApplications,
             'classification' => $classification,
             'companies' => $companies,
             'notifications' => $notifications,

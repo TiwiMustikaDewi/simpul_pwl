@@ -386,6 +386,7 @@
 </script>
 
 @include('partials.simpul-feedback-modal')
+@include('partials.session-timeout')
 @stack('scripts')
 </body>
 </html>

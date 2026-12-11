@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Dosen\Concerns\ResolvesSupervisor;
+use App\Support\UploadStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -271,9 +272,9 @@ class ReportController extends Controller
             $downloadName .= '.'.$extension;
         }
 
-        $publicDisk = Storage::disk('public');
-        if ($publicDisk->exists($report->file_path)) {
-            return $publicDisk->download($report->file_path, $downloadName, [
+        $uploadDisk = UploadStorage::resolveDiskWithFile($report->file_path);
+        if ($uploadDisk !== null) {
+            return $uploadDisk->download($report->file_path, $downloadName, [
                 'X-Content-Type-Options' => 'nosniff',
             ]);
         }

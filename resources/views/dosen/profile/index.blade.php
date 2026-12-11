@@ -134,6 +134,10 @@
             </form>
         </section>
 
+        @include('partials.password-change-card', [
+            'action' => route('dosen.profile.password'),
+        ])
+
         <!-- KARTU RINGKASAN REKAM BIMBINGAN -->
         <section class="panel workflow-panel">
             <div class="panel-title">

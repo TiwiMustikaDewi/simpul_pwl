@@ -269,6 +269,10 @@ class DosenWorkflowTest extends TestCase
         $this->actingAs($dosen)
             ->get(route('dashboard'))
             ->assertRedirect(route('dosen.dashboard'));
+
+        $this->get(route('dosen.dashboard'))
+            ->assertOk()
+            ->assertSee('id="sessionTimeoutModal"', false);
     }
 
     public function test_supervisor_can_review_logbook_with_note(): void
@@ -367,10 +371,14 @@ class DosenWorkflowTest extends TestCase
             'status' => 'completed',
         ]);
 
-        // Status internship harus diubah ke completed
+        // Status internship harus diubah ke completed dan mahasiswa menjadi alumni
         $this->assertDatabaseHas('internships', [
             'id' => $internshipId,
             'status' => 'completed',
+        ]);
+        $this->assertDatabaseHas('students', [
+            'id' => $studentId,
+            'status' => 'alumni',
         ]);
 
         $this->assertDatabaseHas('notifications', [

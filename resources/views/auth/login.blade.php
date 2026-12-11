@@ -886,29 +886,6 @@
                 <form method="POST" action="{{ route('login.process') }}">
                     @csrf
 
-                    <!-- Role Selector -->
-                    <div class="form-group">
-                        <label for="role" class="form-label">Masuk sebagai <span class="required-star" aria-hidden="true">*</span></label>
-                        <div class="select-wrap">
-                            <select id="role" name="role" class="form-select" required>
-                                <option value="student" {{ old('role', request('role', 'student')) === 'student' ? 'selected' : '' }}>
-                                    Mahasiswa
-                                </option>
-                                <option value="supervisor" {{ old('role', request('role')) === 'supervisor' ? 'selected' : '' }}>
-                                    Dosen Pembimbing
-                                </option>
-                                <option value="admin" {{ old('role', request('role')) === 'admin' ? 'selected' : '' }}>
-                                    Admin Jurusan
-                                </option>
-                            </select>
-                            <span class="select-chevron-icon" aria-hidden="true">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="6 9 12 15 18 9"></polyline>
-                                </svg>
-                            </span>
-                        </div>
-                    </div>
-
                     <!-- Email Input -->
                     <div class="form-group">
                         <label for="email" class="form-label">Email Address <span class="required-star" aria-hidden="true">*</span></label>

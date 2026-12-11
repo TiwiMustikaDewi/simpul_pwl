@@ -22,6 +22,8 @@ use App\Http\Controllers\Student\NotificationController as StudentNotificationCo
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 use App\Http\Controllers\Student\ReportController as StudentReportController;
 use App\Http\Controllers\Student\SidangController as StudentSidangController;
+use App\Support\UploadStorage;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -57,6 +59,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [AuthController::class, 'dashboard'])
         ->name('dashboard');
+
+    Route::post('/session/heartbeat', function () {
+        return response()->noContent();
+    })->name('session.heartbeat');
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
@@ -113,6 +119,10 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/pengajuan/{internship}/edit', [AdminWorkflowController::class, 'editApplication'])
             ->whereNumber('internship')
             ->name('applications.edit');
+        Route::get('/pengajuan/{internship}/dokumen/{document}', [AdminWorkflowController::class, 'downloadApplicationDocument'])
+            ->whereNumber('internship')
+            ->whereIn('document', ['krs', 'transcript', 'letter'])
+            ->name('applications.document');
         Route::post('/pengajuan/{internship}/verifikasi', [AdminWorkflowController::class, 'reviewApplication'])
             ->whereNumber('internship')
             ->name('applications.review');
@@ -168,6 +178,8 @@ Route::middleware(['auth', 'role:admin'])
             ->name('profile.index');
         Route::put('/profil', [AdminProfileController::class, 'update'])
             ->name('profile.update');
+        Route::put('/profil/password', [AdminProfileController::class, 'updatePassword'])
+            ->name('profile.password');
         Route::post('/profil/foto', [AdminProfileController::class, 'updateAvatar'])
             ->name('profile.avatar');
         Route::delete('/profil/foto', [AdminProfileController::class, 'destroyAvatar'])
@@ -195,9 +207,15 @@ Route::middleware(['auth', 'role:student'])
         Route::put('/pengajuan/{internship}', [StudentApplicationController::class, 'update'])
             ->whereNumber('internship')
             ->name('applications.update');
+        Route::get('/pengajuan/{internship}/surat-rekomendasi', [StudentApplicationController::class, 'downloadRecommendationLetter'])
+            ->whereNumber('internship')
+            ->name('applications.recommendation-letter');
         Route::post('/pengajuan/{internship}/konfirmasi-diterima', [StudentApplicationController::class, 'confirmAcceptance'])
             ->whereNumber('internship')
             ->name('applications.confirm-acceptance');
+        Route::post('/pengajuan/{internship}/konfirmasi-ditolak', [StudentApplicationController::class, 'confirmRejection'])
+            ->whereNumber('internship')
+            ->name('applications.confirm-rejection');
         Route::post('/pengajuan/{internship}/batal', [StudentApplicationController::class, 'cancel'])
             ->whereNumber('internship')
             ->name('applications.cancel');
@@ -236,6 +254,7 @@ Route::middleware(['auth', 'role:student'])
         // Profil Mahasiswa
         Route::get('/profil', [StudentProfileController::class, 'index'])->name('profile.index');
         Route::put('/profil', [StudentProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profil/password', [StudentProfileController::class, 'updatePassword'])->name('profile.password');
         Route::post('/profil/foto', [StudentProfileController::class, 'updateAvatar'])->name('profile.avatar');
         Route::delete('/profil/foto', [StudentProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
     });
@@ -302,8 +321,27 @@ Route::middleware(['auth', 'role:supervisor'])
             ->name('profile.index');
         Route::put('/profil', [DosenProfileController::class, 'update'])
             ->name('profile.update');
+        Route::put('/profil/password', [DosenProfileController::class, 'updatePassword'])
+            ->name('profile.password');
         Route::post('/profil/foto', [DosenProfileController::class, 'updateAvatar'])
             ->name('profile.avatar');
         Route::delete('/profil/foto', [DosenProfileController::class, 'destroyAvatar'])
             ->name('profile.avatar.destroy');
     });
+
+Route::get('/storage/{path}', function (string $path) {
+    $cleanPath = ltrim(str_replace('\\', '/', $path), '/');
+    abort_if($cleanPath === '' || str_contains($cleanPath, '..'), 404);
+
+    $disk = UploadStorage::resolveDiskWithFile($cleanPath);
+    abort_if($disk === null, 404);
+
+    if ($disk instanceof FilesystemAdapter) {
+        return $disk->response($cleanPath, basename($cleanPath), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
+    abort(404);
+})->where('path', '.*')->name('storage.fallback');

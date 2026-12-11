@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Internship;
 use App\Models\InternshipReport;
+use App\Models\Notification;
+use App\Support\UploadStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,12 +42,25 @@ class ReportController extends Controller
         $user = Auth::user();
         $student = $user->student;
 
-        $internship = Internship::where(function ($q) use ($student) {
-            $q->where('student_id', $student->id)
-                ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
-        })
-            ->whereIn('status', ['in_progress', 'completed'])
-            ->firstOrFail();
+        $baseQuery = Internship::query()
+            ->where(function ($q) use ($student): void {
+                $q->where('student_id', $student->id)
+                    ->orWhereHas('group.members', fn ($sub) => $sub->where('student_id', $student->id));
+            });
+
+        $internship = (clone $baseQuery)
+            ->with('supervisor.user')
+            ->where('status', 'in_progress')
+            ->latest('id')
+            ->first();
+
+        if (! $internship) {
+            if ((clone $baseQuery)->where('status', 'completed')->exists()) {
+                return back()->with('error', 'KP sudah selesai (lulus sidang). Naskah laporan baru tidak dapat diunggah dan judul KP sudah dikunci.');
+            }
+
+            abort(404);
+        }
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -53,9 +68,9 @@ class ReportController extends Controller
         ]);
 
         $reportTitle = trim($validated['title']);
-        $path = $request->file('report_file')->store('reports', 'public');
+        $path = UploadStorage::store($request->file('report_file'), 'reports');
 
-        DB::transaction(function () use ($internship, $reportTitle, $path): void {
+        DB::transaction(function () use ($internship, $reportTitle, $path, $user): void {
             InternshipReport::create([
                 'internship_id' => $internship->id,
                 'title' => $reportTitle,
@@ -71,6 +86,15 @@ class ReportController extends Controller
             } else {
                 $internship->update([
                     'title' => $reportTitle,
+                ]);
+            }
+
+            if ($internship->supervisor?->user) {
+                Notification::create([
+                    'user_id' => $internship->supervisor->user->id,
+                    'title' => 'Laporan Akhir KP Diunggah',
+                    'message' => "{$user->name} mengunggah naskah laporan akhir \"{$reportTitle}\" untuk ditinjau.",
+                    'is_read' => false,
                 ]);
             }
         });

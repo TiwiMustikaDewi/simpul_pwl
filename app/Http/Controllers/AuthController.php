@@ -31,7 +31,6 @@ class AuthController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
-            'role' => ['required', 'in:student,admin,supervisor'],
         ]);
 
         $credentials = [
@@ -44,23 +43,10 @@ class AuthController extends Controller
                 ->withErrors([
                     'email' => 'Email atau password tidak sesuai.',
                 ])
-                ->withInput($request->only('email', 'role'));
+                ->withInput($request->only('email'));
         }
 
         $user = Auth::user();
-
-        if ($user->role !== $validated['role']) {
-            Auth::logout();
-
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return back()
-                ->withErrors([
-                    'role' => 'Pilihan role tidak sesuai dengan akun ini.',
-                ])
-                ->withInput($request->only('email', 'role'));
-        }
 
         if (! in_array($user->role, ['student', 'admin', 'supervisor'], true)) {
             Auth::logout();
@@ -72,7 +58,7 @@ class AuthController extends Controller
                 ->withErrors([
                     'email' => 'Role akun tidak dikenali. Hubungi admin.',
                 ])
-                ->withInput($request->only('email', 'role'));
+                ->withInput($request->only('email'));
         }
 
         $request->session()->regenerate();

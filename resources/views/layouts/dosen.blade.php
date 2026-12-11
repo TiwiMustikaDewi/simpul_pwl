@@ -555,6 +555,7 @@
 </div>
 
 @include('partials.simpul-feedback-modal')
+@include('partials.session-timeout')
 @stack('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {

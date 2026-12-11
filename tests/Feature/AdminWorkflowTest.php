@@ -31,7 +31,10 @@ class AdminWorkflowTest extends TestCase
         ];
 
         foreach ($pages as $route => $content) {
-            $this->get(route($route))->assertOk()->assertSee($content);
+            $this->get(route($route))
+                ->assertOk()
+                ->assertSee($content)
+                ->assertSee('id="sessionTimeoutModal"', false);
         }
     }
 
@@ -586,6 +589,8 @@ class AdminWorkflowTest extends TestCase
             'group_id' => $groupId,
             'type' => 'group',
             'title' => 'Pengembangan Aplikasi Kelompok',
+            'status' => 'rejected',
+            'admin_note' => 'Konfirmasi tidak diterima oleh instansi / Pengajuan dibatalkan oleh mahasiswa.',
         ]);
         $memberGroupInternshipId = $this->createInternship($memberId, $companyId);
         DB::table('internships')->where('id', $memberGroupInternshipId)->update([
@@ -629,6 +634,8 @@ class AdminWorkflowTest extends TestCase
             ->assertSee('anggota.contoh@simpul.test')
             ->assertSee('081234560001')
             ->assertSee('Pengembangan Aplikasi Kelompok')
+            ->assertSee('Pengajuan Ditolak')
+            ->assertDontSee('Perlu perbaikan')
             ->assertDontSee('Judul Duplikat Anggota Kelompok')
             ->assertSee('Mahasiswa Individu Contoh')
             ->assertSee('Identitas Mahasiswa')
@@ -637,6 +644,18 @@ class AdminWorkflowTest extends TestCase
             ->assertSee('Pengajuan Individu')
             ->assertSee('Menunggu verifikasi')
             ->assertDontSee('Edit data perusahaan');
+    }
+
+    public function test_company_detail_translates_letter_issued_status_for_admins(): void
+    {
+        $this->actingAs($this->createUser('admin'));
+        $studentId = $this->createStudent('2417051099');
+        $companyId = $this->createCompany();
+        $this->createInternship($studentId, $companyId, 'letter_issued');
+
+        $this->get(route('admin.companies.show', $companyId))
+            ->assertOk()
+            ->assertSee('Surat Rekomendasi Terbit');
     }
 
     public function test_admin_can_reject_a_pending_application_with_a_reason(): void
@@ -668,25 +687,24 @@ class AdminWorkflowTest extends TestCase
             ->assertSee('Mohon lengkapi surat pengantar.');
     }
 
-    public function test_admin_can_change_an_approved_application_to_rejected_and_back(): void
+    public function test_admin_can_change_a_letter_issued_application_to_rejected_and_back(): void
     {
+        Storage::fake('public');
+
         $this->actingAs($this->createUser('admin'));
         $student = $this->createStudent('2417051013');
         $companyId = $this->createCompany();
-        $internshipId = $this->createInternship($student, $companyId, 'approved');
-        DB::table('students')
-            ->where('id', $student)
-            ->update(['status' => 'kp_aktif']);
+        $internshipId = $this->createInternship($student, $companyId, 'letter_issued');
 
         $this->post(route('admin.applications.review', $internshipId), [
             'decision' => 'rejected',
-            'admin_note' => 'Dokumen perlu diperbaiki.',
+            'admin_note' => 'KRS harus ditandatangani Dosen PA.',
         ])->assertRedirect(route('admin.applications.index'));
 
         $this->assertDatabaseHas('internships', [
             'id' => $internshipId,
             'status' => 'rejected',
-            'admin_note' => 'Dokumen perlu diperbaiki.',
+            'admin_note' => 'KRS harus ditandatangani Dosen PA.',
         ]);
         $this->assertDatabaseHas('students', [
             'id' => $student,
@@ -694,28 +712,65 @@ class AdminWorkflowTest extends TestCase
         ]);
 
         $this->post(route('admin.applications.review', $internshipId), [
-            'decision' => 'approved',
+            'decision' => 'letter_issued',
+            'recommendation_letter_file' => UploadedFile::fake()->create('surat-rekomendasi.pdf', 180, 'application/pdf'),
         ])->assertRedirect(route('admin.applications.index'));
 
         $studentUserId = DB::table('students')->where('id', $student)->value('user_id');
         $this->assertDatabaseHas('internships', [
             'id' => $internshipId,
-            'status' => 'approved',
+            'status' => 'letter_issued',
             'admin_note' => null,
         ]);
         $this->assertDatabaseHas('students', [
             'id' => $student,
-            'status' => 'kp_aktif',
+            'status' => 'belum_kp',
         ]);
         $this->assertDatabaseHas('notifications', [
             'user_id' => $studentUserId,
-            'title' => 'Pengajuan KP Disetujui',
+            'title' => 'Berkas Disetujui & Surat Rekomendasi Terbit',
             'is_read' => false,
+        ]);
+    }
+
+    public function test_admin_cannot_mark_application_issued_without_an_actual_recommendation_file(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->createUser('admin'));
+        $student = $this->createStudent('2417051017');
+        $companyId = $this->createCompany();
+        $internshipId = $this->createInternship($student, $companyId, 'letter_issued');
+        DB::table('internships')->where('id', $internshipId)->update([
+            'letter_number' => '008/UN26.17.07/KP/2026',
+            'letter_issued_at' => now(),
+        ]);
+        $studentUserId = DB::table('students')->where('id', $student)->value('user_id');
+
+        $this->from(route('admin.applications.edit', $internshipId))
+            ->post(route('admin.applications.review', $internshipId), [
+                'decision' => 'letter_issued',
+            ])
+            ->assertRedirect(route('admin.applications.edit', $internshipId))
+            ->assertSessionHasErrors([
+                'recommendation_letter_file' => 'Unggah file surat rekomendasi sebelum menyetujui pengajuan.',
+            ]);
+
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'status' => 'letter_issued',
+            'recommendation_letter_path' => null,
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $studentUserId,
+            'title' => 'Berkas Disetujui & Surat Rekomendasi Terbit',
         ]);
     }
 
     public function test_admin_approval_is_rejected_when_the_company_quota_is_full(): void
     {
+        Storage::fake('public');
+
         $this->actingAs($this->createUser('admin'));
         $companyId = $this->createCompany();
         $student = $this->createStudent('2417051020');
@@ -735,7 +790,8 @@ class AdminWorkflowTest extends TestCase
         $studentUserId = DB::table('students')->where('id', $student)->value('user_id');
         $this->from(route('admin.applications.index'))
             ->post(route('admin.applications.review', $internshipId), [
-                'decision' => 'approved',
+                'decision' => 'letter_issued',
+                'recommendation_letter_file' => UploadedFile::fake()->create('surat-rekomendasi.pdf', 180, 'application/pdf'),
             ])
             ->assertRedirect(route('admin.applications.index'))
             ->assertSessionHas('error', 'Kuota instansi pada periode pengajuan ini sudah penuh.');
@@ -750,12 +806,14 @@ class AdminWorkflowTest extends TestCase
         ]);
         $this->assertDatabaseMissing('notifications', [
             'user_id' => $studentUserId,
-            'title' => 'Pengajuan KP Disetujui',
+            'title' => 'Berkas Disetujui & Surat Rekomendasi Terbit',
         ]);
     }
 
     public function test_admin_approval_updates_and_notifies_every_group_member(): void
     {
+        Storage::fake('public');
+
         $this->actingAs($this->createUser('admin'));
         $leaderId = $this->createStudent('2417051024');
         $memberId = $this->createStudent('2417051025');
@@ -789,21 +847,22 @@ class AdminWorkflowTest extends TestCase
             ]);
 
         $this->post(route('admin.applications.review', $internshipId), [
-            'decision' => 'approved',
+            'decision' => 'letter_issued',
+            'recommendation_letter_file' => UploadedFile::fake()->create('surat-rekomendasi.pdf', 180, 'application/pdf'),
         ])->assertRedirect(route('admin.applications.index'));
 
         $this->assertDatabaseHas('internships', [
             'id' => $internshipId,
-            'status' => 'approved',
+            'status' => 'letter_issued',
         ]);
         foreach ([$leaderId, $memberId] as $studentId) {
             $this->assertDatabaseHas('students', [
                 'id' => $studentId,
-                'status' => 'kp_aktif',
+                'status' => 'belum_kp',
             ]);
             $this->assertDatabaseHas('notifications', [
                 'user_id' => DB::table('students')->where('id', $studentId)->value('user_id'),
-                'title' => 'Pengajuan KP Disetujui',
+                'title' => 'Berkas Disetujui & Surat Rekomendasi Terbit',
                 'is_read' => false,
             ]);
         }
@@ -811,6 +870,8 @@ class AdminWorkflowTest extends TestCase
 
     public function test_admin_cannot_approve_a_group_when_individuals_already_occupy_the_company_quota(): void
     {
+        Storage::fake('public');
+
         $this->actingAs($this->createUser('admin'));
         $companyId = $this->createCompany();
         $leaderId = $this->createStudent('2417051028');
@@ -845,7 +906,8 @@ class AdminWorkflowTest extends TestCase
 
         $this->from(route('admin.applications.index'))
             ->post(route('admin.applications.review', $internshipId), [
-                'decision' => 'approved',
+                'decision' => 'letter_issued',
+                'recommendation_letter_file' => UploadedFile::fake()->create('surat-rekomendasi.pdf', 180, 'application/pdf'),
             ])
             ->assertRedirect(route('admin.applications.index'))
             ->assertSessionHas('error', 'Kuota instansi pada periode pengajuan ini sudah penuh.');
@@ -856,48 +918,98 @@ class AdminWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_application_table_shows_decision_actions_for_approved_and_rejected_applications(): void
+    public function test_application_table_uses_details_links_instead_of_decision_actions(): void
     {
         $this->actingAs($this->createUser('admin'));
         $companyId = $this->createCompany();
-        $approvedStudent = $this->createStudent('2417051014');
+        $pendingStudent = $this->createStudent('2417051013');
+        $letterStudent = $this->createStudent('2417051014');
         $rejectedStudent = $this->createStudent('2417051015');
-        $approvedInternshipId = $this->createInternship($approvedStudent, $companyId, 'approved');
+        $approvedStudent = $this->createStudent('2417051016');
+        $pendingInternshipId = $this->createInternship($pendingStudent, $companyId);
+        $letterInternshipId = $this->createInternship($letterStudent, $companyId, 'letter_issued');
         $rejectedInternshipId = $this->createInternship($rejectedStudent, $companyId, 'rejected');
+        $approvedInternshipId = $this->createInternship($approvedStudent, $companyId, 'approved');
 
         $this->get(route('admin.applications.index'))
             ->assertOk()
-            ->assertSee('<th>Disetujui</th>', false)
-            ->assertSee('<th>Tidak Disetujui</th>', false)
+            ->assertDontSee('<th>Disetujui</th>', false)
+            ->assertDontSee('<th>Tidak Disetujui</th>', false)
             ->assertSee('<th>Aksi</th>', false)
+            ->assertSee('icon="lucide:eye"', false)
+            ->assertDontSee('icon="lucide:pencil"', false)
+            ->assertDontSee('name="decision"', false)
             ->assertSee('href="'.route('admin.applications.edit', $approvedInternshipId).'"', false)
+            ->assertSee('href="'.route('admin.applications.edit', $pendingInternshipId).'"', false)
+            ->assertSee('href="'.route('admin.applications.edit', $letterInternshipId).'"', false)
             ->assertSee('href="'.route('admin.applications.edit', $rejectedInternshipId).'"', false)
-            ->assertSee('Setujui kembali');
+            ->assertSee('Surat rekomendasi terbit');
     }
 
-    public function test_edit_page_shows_application_details_and_decision_actions(): void
+    public function test_application_details_page_shows_application_information_and_decision_actions(): void
     {
         $this->actingAs($this->createUser('admin'));
         $student = $this->createStudent('2417051018');
         $companyId = $this->createCompany();
-        $internshipId = $this->createInternship($student, $companyId, 'approved');
+        $internshipId = $this->createInternship($student, $companyId, 'letter_issued');
 
         $this->get(route('admin.applications.edit', $internshipId))
             ->assertOk()
             ->assertSee('Detail Pengajuan KP')
             ->assertSee('Praktik Pengembangan Sistem')
             ->assertSee('PT SIMPUL')
-            ->assertSee('Alasan tidak menyetujui (wajib saat menolak)')
-            ->assertSee('Ubah menjadi tidak disetujui')
+            ->assertSee('Email mahasiswa:')
+            ->assertSee('Program studi: Informatika')
+            ->assertSee('Surat rekomendasi belum diunggah')
+            ->assertSee('Catatan / Alasan Penolakan')
+            ->assertSee('Batalkan Surat &amp; Tolak Pengajuan', false)
             ->assertSee(route('admin.applications.review', $internshipId));
     }
 
-    public function test_admin_cannot_change_decision_after_internship_has_started_or_completed(): void
+    public function test_group_application_details_show_the_leader_and_members(): void
+    {
+        $this->actingAs($this->createUser('admin'));
+        $companyId = $this->createCompany();
+        $leaderId = $this->createStudent('2417051019');
+        $memberId = $this->createStudent('2417051020');
+        $leaderUserId = DB::table('students')->where('id', $leaderId)->value('user_id');
+        $memberUserId = DB::table('students')->where('id', $memberId)->value('user_id');
+        DB::table('users')->where('id', $leaderUserId)->update(['name' => 'Ketua Detail']);
+        DB::table('users')->where('id', $memberUserId)->update(['name' => 'Anggota Detail']);
+
+        $groupId = DB::table('internship_groups')->insertGetId([
+            'name' => 'Kelompok Detail',
+            'leader_id' => $leaderId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('internship_group_members')->insert([
+            ['group_id' => $groupId, 'student_id' => $leaderId, 'created_at' => now(), 'updated_at' => now()],
+            ['group_id' => $groupId, 'student_id' => $memberId, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $internshipId = $this->createInternship($leaderId, $companyId);
+        DB::table('internships')->where('id', $internshipId)->update([
+            'group_id' => $groupId,
+            'type' => 'group',
+        ]);
+
+        $this->get(route('admin.applications.edit', $internshipId))
+            ->assertOk()
+            ->assertSee('Anggota Kelompok (2 mahasiswa)')
+            ->assertSee('Ketua Detail (2417051019)')
+            ->assertSee('· Ketua')
+            ->assertSee('Anggota Detail (2417051020)')
+            ->assertSee('· Anggota');
+    }
+
+    public function test_admin_cannot_change_decision_after_internship_has_been_confirmed_started_or_completed(): void
     {
         $this->actingAs($this->createUser('admin'));
         $companyId = $this->createCompany();
 
         foreach ([
+            ['npm' => '2417051015', 'status' => 'approved'],
             ['npm' => '2417051016', 'status' => 'in_progress'],
             ['npm' => '2417051017', 'status' => 'completed'],
         ] as $application) {
@@ -910,7 +1022,7 @@ class AdminWorkflowTest extends TestCase
                     'admin_note' => 'Tidak dapat mengubah keputusan pada tahap ini.',
                 ])
                 ->assertRedirect(route('admin.applications.index'))
-                ->assertSessionHas('error', 'Keputusan tidak dapat diubah setelah KP berjalan atau selesai.');
+                ->assertSessionHas('error', 'Keputusan tidak dapat diubah setelah mahasiswa diterima instansi, KP berjalan, atau selesai.');
 
             $this->assertDatabaseHas('internships', [
                 'id' => $internshipId,
@@ -1726,6 +1838,90 @@ class AdminWorkflowTest extends TestCase
             ->assertDontSee('Monitoring Berjalan');
     }
 
+    public function test_admin_application_monitoring_and_sidang_lists_are_paginated_and_searchable(): void
+    {
+        $admin = $this->createUser('admin');
+        $companyId = $this->createCompany();
+
+        for ($index = 1; $index <= 16; $index++) {
+            $studentId = $this->createStudent(sprintf('2417057%04d', $index));
+            $userId = DB::table('students')->where('id', $studentId)->value('user_id');
+            DB::table('users')->where('id', $userId)->update([
+                'name' => sprintf('Pagination Student %02d', $index),
+            ]);
+
+            $timestamp = now()->addSeconds($index);
+            $internshipId = DB::table('internships')->insertGetId([
+                'student_id' => $studentId,
+                'company_id' => $companyId,
+                'type' => 'individual',
+                'title' => sprintf('Pagination KP %02d', $index),
+                'start_date' => '2026-11-01',
+                'end_date' => '2027-02-01',
+                'status' => 'pending',
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+
+            DB::table('sidang_kps')->insert([
+                'internship_id' => $internshipId,
+                'status' => 'submitted',
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+        }
+
+        $this->actingAs($admin);
+
+        $this->get(route('admin.applications.index'))
+            ->assertOk()
+            ->assertSee('Pagination Student 16')
+            ->assertDontSee('Pagination Student 01')
+            ->assertSee('page=2', false);
+
+        $this->get(route('admin.applications.index', ['search' => '24170570001']))
+            ->assertOk()
+            ->assertSee('Pagination Student 01')
+            ->assertDontSee('Pagination Student 16');
+
+        $this->get(route('admin.applications.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Pagination Student 01')
+            ->assertDontSee('Pagination Student 16');
+
+        $this->get(route('admin.monitoring.index'))
+            ->assertOk()
+            ->assertSee('Pagination Student 16')
+            ->assertDontSee('Pagination Student 01')
+            ->assertSee('page=2', false);
+
+        $this->get(route('admin.monitoring.index', ['search' => '24170570001']))
+            ->assertOk()
+            ->assertSee('Pagination Student 01')
+            ->assertDontSee('Pagination Student 16');
+
+        $this->get(route('admin.monitoring.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Pagination Student 01')
+            ->assertDontSee('Pagination Student 16');
+
+        $this->get(route('admin.sidang.index'))
+            ->assertOk()
+            ->assertSee('Pagination Student 16')
+            ->assertDontSee('Pagination Student 01')
+            ->assertSee('page=2', false);
+
+        $this->get(route('admin.sidang.index', ['search' => '24170570001']))
+            ->assertOk()
+            ->assertSee('Pagination Student 01')
+            ->assertDontSee('Pagination Student 16');
+
+        $this->get(route('admin.sidang.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Pagination Student 01')
+            ->assertDontSee('Pagination Student 16');
+    }
+
     private function createUser(string $role): User
     {
         return User::query()->create([
@@ -1748,6 +1944,156 @@ class AdminWorkflowTest extends TestCase
             'status' => $status,
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
+    }
+
+    public function test_admin_can_download_student_krs_transcript_and_upload_recommendation_letter(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->createUser('admin'));
+        $student = $this->createStudent('2417051095');
+        $companyId = $this->createCompany();
+        $internshipId = $this->createInternship($student, $companyId, 'pending');
+
+        Storage::disk('public')->put('applications/krs/sample-krs.pdf', 'dummy krs');
+        Storage::disk('public')->put('applications/transcripts/sample-transcript.pdf', 'dummy transcript');
+
+        DB::table('internships')
+            ->where('id', $internshipId)
+            ->update([
+                'krs_path' => 'applications/krs/sample-krs.pdf',
+                'transcript_path' => 'applications/transcripts/sample-transcript.pdf',
+            ]);
+
+        $this->get(route('admin.applications.document', [$internshipId, 'krs']))
+            ->assertOk();
+        $this->get(route('admin.applications.document', [$internshipId, 'transcript']))
+            ->assertOk();
+
+        $this->post(route('admin.applications.review', $internshipId), [
+            'decision' => 'letter_issued',
+            'letter_number' => '099/UN26.17/KP/2026',
+            'recommendation_letter_file' => UploadedFile::fake()->create('surat-rekomendasi.pdf', 180, 'application/pdf'),
+        ])->assertRedirect(route('admin.applications.index'));
+
+        $updated = DB::table('internships')->where('id', $internshipId)->first();
+        $this->assertSame('letter_issued', $updated->status);
+        $this->assertSame('099/UN26.17/KP/2026', $updated->letter_number);
+        $this->assertNotNull($updated->recommendation_letter_path);
+        Storage::disk('public')->assertExists($updated->recommendation_letter_path);
+
+        $this->get(route('admin.applications.document', [$internshipId, 'letter']))
+            ->assertOk();
+    }
+
+    public function test_admin_schedule_and_reject_sidang_notify_group_members_and_supervisor(): void
+    {
+        $this->travelTo('2026-11-05 09:00:00');
+        $this->actingAs($this->createUser('admin'));
+
+        $supervisorUser = $this->createUser('supervisor');
+        $supervisorId = DB::table('supervisors')->insertGetId([
+            'user_id' => $supervisorUser->id,
+            'nip' => '198102022009011005',
+            'department' => 'Ilmu Komputer',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $leaderId = $this->createStudent('2417051096');
+        $memberId = $this->createStudent('2417051097');
+        $companyId = $this->createCompany();
+        $internshipId = $this->createInternship($leaderId, $companyId, 'in_progress');
+        $groupId = DB::table('internship_groups')->insertGetId([
+            'name' => null,
+            'leader_id' => $leaderId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('internship_group_members')->insert([
+            ['group_id' => $groupId, 'student_id' => $leaderId, 'created_at' => now(), 'updated_at' => now()],
+            ['group_id' => $groupId, 'student_id' => $memberId, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        DB::table('internships')
+            ->where('id', $internshipId)
+            ->update([
+                'type' => 'group',
+                'group_id' => $groupId,
+                'supervisor_id' => $supervisorId,
+            ]);
+
+        $sidangId = DB::table('sidang_kps')->insertGetId([
+            'internship_id' => $internshipId,
+            'proposed_date' => '2026-11-12 10:00:00',
+            'proposed_room' => 'Ruang Seminar A',
+            'status' => 'submitted',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->put(route('admin.sidang.schedule', $sidangId), [
+            'sidang_date' => '2026-11-12T10:00',
+            'room' => 'Ruang Seminar A',
+        ])->assertRedirect(route('admin.sidang.index'));
+
+        foreach ([$leaderId, $memberId] as $studentId) {
+            $this->assertDatabaseHas('notifications', [
+                'user_id' => DB::table('students')->where('id', $studentId)->value('user_id'),
+                'title' => 'Jadwal Sidang KP Disetujui',
+                'is_read' => false,
+            ]);
+        }
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $supervisorUser->id,
+            'title' => 'Jadwal Sidang KP Bimbingan',
+            'is_read' => false,
+        ]);
+
+        // Uji penolakan sidang pada pengajuan kelompok lainnya juga mengirim ke semua anggota & dosen
+        $secondGroupId = DB::table('internship_groups')->insertGetId([
+            'name' => null,
+            'leader_id' => $leaderId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('internship_group_members')->insert([
+            ['group_id' => $secondGroupId, 'student_id' => $leaderId, 'created_at' => now(), 'updated_at' => now()],
+            ['group_id' => $secondGroupId, 'student_id' => $memberId, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        $secondInternshipId = $this->createInternship($leaderId, $companyId, 'in_progress');
+        DB::table('internships')
+            ->where('id', $secondInternshipId)
+            ->update([
+                'type' => 'group',
+                'group_id' => $secondGroupId,
+                'supervisor_id' => $supervisorId,
+            ]);
+
+        $otherSidangId = DB::table('sidang_kps')->insertGetId([
+            'internship_id' => $secondInternshipId,
+            'proposed_date' => '2026-11-18 13:00:00',
+            'proposed_room' => 'Ruang Seminar B',
+            'status' => 'submitted',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->patch(route('admin.sidang.reject', $otherSidangId), [
+            'notes' => 'Slide presentasi belum lengkap.',
+        ])->assertRedirect(route('admin.sidang.index'));
+
+        foreach ([$leaderId, $memberId] as $studentId) {
+            $this->assertDatabaseHas('notifications', [
+                'user_id' => DB::table('students')->where('id', $studentId)->value('user_id'),
+                'title' => 'Pengajuan Sidang KP Ditolak',
+                'is_read' => false,
+            ]);
+        }
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $supervisorUser->id,
+            'title' => 'Pengajuan Sidang KP Ditolak Admin',
+            'is_read' => false,
         ]);
     }
 }

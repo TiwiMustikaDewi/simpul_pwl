@@ -8,13 +8,30 @@
             'rejected' => ['label' => 'Ditolak', 'count' => $statusCounts['rejected']],
         ] as $key => $pill)
             <a
-                href="{{ route('admin.sidang.index', $key !== 'all' ? ['status' => $key] : []) }}"
+                href="{{ route('admin.sidang.index', array_filter(['status' => $key !== 'all' ? $key : null, 'search' => ($search ?? '') !== '' ? $search : null])) }}"
                 class="filter-pill {{ $statusFilter === $key ? 'active' : '' }}"
             >
                 {{ $pill['label'] }} <span class="filter-count">{{ $pill['count'] }}</span>
             </a>
         @endforeach
     </div>
+
+    <form method="GET" action="{{ route('admin.sidang.index') }}" class="dosen-filter-form" style="justify-content: flex-start; gap: 10px;">
+        <input type="hidden" name="status" value="{{ $statusFilter }}">
+        <input
+            type="search"
+            name="search"
+            value="{{ $search ?? '' }}"
+            class="form-control"
+            style="width: auto; min-width: 220px;"
+            placeholder="Cari nama, NPM, judul, atau ruang..."
+            aria-label="Cari Pengajuan Sidang"
+        >
+        <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+        @if (($search ?? '') !== '')
+            <a href="{{ route('admin.sidang.index', $statusFilter !== 'all' ? ['status' => $statusFilter] : []) }}" class="btn btn-outline btn-sm">Reset</a>
+        @endif
+    </form>
 </div>
 
 <!-- KETERSEDIAAN RUANG SEMINAR -->
@@ -94,7 +111,7 @@
                     @endif
                     @if ($item->presentation_file)
                         <div style="margin-top: 4px;">
-                            <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->presentation_file) }}" target="_blank" rel="noopener noreferrer" class="text-link">
+                            <a href="{{ \App\Support\UploadStorage::url($item->presentation_file) }}" target="_blank" rel="noopener noreferrer" class="text-link">
                                 Lihat slide presentasi &gt;
                             </a>
                         </div>
@@ -165,3 +182,7 @@
         </div>
     @endforelse
 </section>
+
+@if ($sidang->hasPages())
+    <div class="company-pagination">{{ $sidang->links() }}</div>
+@endif

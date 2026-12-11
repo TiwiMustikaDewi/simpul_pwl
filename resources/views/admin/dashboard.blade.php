@@ -6,11 +6,12 @@
 
     @php
         $statusMeta = [
-            'in_progress' => ['label' => 'Sedang berjalan', 'color' => '#2563eb'],
-            'approved'    => ['label' => 'Disetujui', 'color' => '#18a875'],
-            'completed'   => ['label' => 'Selesai', 'color' => '#10b981'],
-            'pending'     => ['label' => 'Menunggu verifikasi', 'color' => '#f5a623'],
-            'rejected'    => ['label' => 'Ditolak', 'color' => '#f05b5b'],
+            'in_progress'   => ['label' => 'Sedang berjalan', 'color' => '#2563eb'],
+            'approved'      => ['label' => 'Diterima instansi', 'color' => '#18a875'],
+            'letter_issued' => ['label' => 'Surat rekomendasi terbit', 'color' => '#6366f1'],
+            'completed'     => ['label' => 'Selesai', 'color' => '#10b981'],
+            'pending'       => ['label' => 'Menunggu verifikasi', 'color' => '#f5a623'],
+            'rejected'      => ['label' => 'Ditolak', 'color' => '#f05b5b'],
         ];
         $rawTotalKp = array_sum($statusCounts);
         $totalKp = max($rawTotalKp, 1);

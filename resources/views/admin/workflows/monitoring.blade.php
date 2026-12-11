@@ -14,27 +14,36 @@
 <section class="panel workflow-panel">
     <div class="panel-title">
         <h2>Pelaksanaan KP mahasiswa</h2>
-        <span class="small-badge">{{ $internships->count() }} KP</span>
+        <span class="small-badge">{{ $internships->total() }} KP</span>
     </div>
 
     <div class="filter-bar" style="margin-bottom: 14px;">
         <div class="filter-group">
-            <a href="{{ route('admin.monitoring.index', ['classification' => 'all', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'all' ? 'active' : '' }}">
-                Semua <span class="filter-count">{{ $classificationCounts['all'] ?? $internships->count() }}</span>
+            <a href="{{ route('admin.monitoring.index', ['classification' => 'all', 'search' => $search ?? '', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'all' ? 'active' : '' }}">
+                Semua <span class="filter-count">{{ $classificationCounts['all'] ?? $internships->total() }}</span>
             </a>
-            <a href="{{ route('admin.monitoring.index', ['classification' => 'applying', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'applying' ? 'active' : '' }}">
+            <a href="{{ route('admin.monitoring.index', ['classification' => 'applying', 'search' => $search ?? '', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'applying' ? 'active' : '' }}">
                 Mengajukan KP <span class="filter-count">{{ $classificationCounts['applying'] ?? 0 }}</span>
             </a>
-            <a href="{{ route('admin.monitoring.index', ['classification' => 'in_progress', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'in_progress' ? 'active' : '' }}">
+            <a href="{{ route('admin.monitoring.index', ['classification' => 'in_progress', 'search' => $search ?? '', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'in_progress' ? 'active' : '' }}">
                 Sedang Berjalan <span class="filter-count">{{ $classificationCounts['in_progress'] ?? 0 }}</span>
             </a>
-            <a href="{{ route('admin.monitoring.index', ['classification' => 'completed', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'completed' ? 'active' : '' }}">
+            <a href="{{ route('admin.monitoring.index', ['classification' => 'completed', 'search' => $search ?? '', 'academic_year' => $yearFilter ?? 'all', 'kp_period' => $periodFilter ?? 'all']) }}" class="filter-pill {{ ($classificationFilter ?? 'all') === 'completed' ? 'active' : '' }}">
                 Selesai <span class="filter-count">{{ $classificationCounts['completed'] ?? 0 }}</span>
             </a>
         </div>
 
         <form method="GET" action="{{ route('admin.monitoring.index') }}" class="dosen-filter-form" style="justify-content: flex-start; gap: 10px;">
             <input type="hidden" name="classification" value="{{ $classificationFilter ?? 'all' }}">
+            <input
+                type="search"
+                name="search"
+                value="{{ $search ?? '' }}"
+                class="form-control"
+                style="width: auto; min-width: 220px;"
+                placeholder="Cari nama, NPM, judul, atau instansi..."
+                aria-label="Cari Monitoring KP"
+            >
             <select name="academic_year" class="form-control" style="width: auto; min-width: 150px;" aria-label="Filter Tahun Pelajaran">
                 <option value="all" {{ ($yearFilter ?? 'all') === 'all' ? 'selected' : '' }}>Semua Tahun</option>
                 @foreach (($academicYearOptions ?? []) as $yearOption)
@@ -52,7 +61,7 @@
                 @endforeach
             </select>
             <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
-            @if (($classificationFilter ?? 'all') !== 'all' || ($yearFilter ?? 'all') !== 'all' || ($periodFilter ?? null) !== null)
+            @if (($search ?? '') !== '' || ($classificationFilter ?? 'all') !== 'all' || ($yearFilter ?? 'all') !== 'all' || ($periodFilter ?? null) !== null)
                 <a href="{{ route('admin.monitoring.index') }}" class="btn btn-outline btn-sm">Reset</a>
             @endif
         </form>
@@ -141,4 +150,8 @@
             </tbody>
         </table>
     </div>
+
+    @if ($internships->hasPages())
+        <div class="company-pagination">{{ $internships->links() }}</div>
+    @endif
 </section>

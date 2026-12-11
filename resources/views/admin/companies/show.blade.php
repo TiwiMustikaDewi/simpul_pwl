@@ -52,8 +52,9 @@
     @php
         $statusLabels = [
             'pending' => 'Menunggu verifikasi',
+            'letter_issued' => 'Surat Rekomendasi Terbit',
             'approved' => 'Disetujui',
-            'rejected' => 'Perlu perbaikan',
+            'rejected' => 'Pengajuan Ditolak',
             'in_progress' => 'Sedang berjalan',
             'completed' => 'Selesai',
         ];
@@ -160,6 +161,9 @@
                                 @if ($group->admin_note)
                                     <p>Catatan admin: {{ $group->admin_note }}</p>
                                 @endif
+                                @if ($group->student_rejection_reason)
+                                    <p>Alasan penolakan dari mahasiswa: {{ $group->student_rejection_reason }}</p>
+                                @endif
                             </div>
                             <span class="status-pill {{ $group->status }}">
                                 {{ $statusLabels[$group->status] ?? $group->status }}
@@ -248,6 +252,12 @@
                                 <div>
                                     <dt>Catatan Admin</dt>
                                     <dd>{{ $application->admin_note }}</dd>
+                                </div>
+                            @endif
+                            @if ($application->student_rejection_reason)
+                                <div>
+                                    <dt>Alasan penolakan dari mahasiswa</dt>
+                                    <dd>{{ $application->student_rejection_reason }}</dd>
                                 </div>
                             @endif
                         </dl>
