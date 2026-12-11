@@ -127,11 +127,14 @@ Route::middleware(['auth', 'role:admin'])
             ->name('applications.edit');
         Route::get('/pengajuan/{internship}/dokumen/{document}', [AdminWorkflowController::class, 'downloadApplicationDocument'])
             ->whereNumber('internship')
-            ->whereIn('document', ['krs', 'transcript', 'letter'])
+            ->whereIn('document', ['krs', 'transcript', 'letter', 'confirmation'])
             ->name('applications.document');
         Route::post('/pengajuan/{internship}/verifikasi', [AdminWorkflowController::class, 'reviewApplication'])
             ->whereNumber('internship')
             ->name('applications.review');
+        Route::post('/pengajuan/{internship}/verifikasi-konfirmasi', [AdminWorkflowController::class, 'verifyConfirmation'])
+            ->whereNumber('internship')
+            ->name('applications.verify-confirmation');
 
         Route::get('/kelompok', [AdminWorkflowController::class, 'groups'])
             ->name('groups.index');
@@ -216,9 +219,18 @@ Route::middleware(['auth', 'role:student'])
         Route::get('/pengajuan/{internship}/surat-rekomendasi', [StudentApplicationController::class, 'downloadRecommendationLetter'])
             ->whereNumber('internship')
             ->name('applications.recommendation-letter');
+        Route::get('/pengajuan/{internship}/surat-balasan', [StudentApplicationController::class, 'downloadConfirmationLetter'])
+            ->whereNumber('internship')
+            ->name('applications.confirmation-letter');
+        Route::get('/pengajuan/{internship}/konfirmasi-diterima', [StudentApplicationController::class, 'showConfirmAcceptance'])
+            ->whereNumber('internship')
+            ->name('applications.confirm-acceptance.show');
         Route::post('/pengajuan/{internship}/konfirmasi-diterima', [StudentApplicationController::class, 'confirmAcceptance'])
             ->whereNumber('internship')
             ->name('applications.confirm-acceptance');
+        Route::get('/pengajuan/{internship}/konfirmasi-ditolak', [StudentApplicationController::class, 'showConfirmRejection'])
+            ->whereNumber('internship')
+            ->name('applications.confirm-rejection.show');
         Route::post('/pengajuan/{internship}/konfirmasi-ditolak', [StudentApplicationController::class, 'confirmRejection'])
             ->whereNumber('internship')
             ->name('applications.confirm-rejection');

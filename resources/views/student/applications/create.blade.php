@@ -298,11 +298,11 @@
                         </div>
                         <div style="display: flex; gap: 8px;">
                             <span style="font-weight: 700; color: #2563eb; width: 18px; height: 18px; border-radius: 50%; background: #eff6ff; display: grid; place-items: center; font-size: 11px; flex-shrink: 0;">3</span>
-                            <div><strong>Pengumuman Seleksi:</strong> Perbarui status menjadi <strong>"Diterima"</strong> di dashboard setelah ada kabar kelulusan.</div>
+                            <div><strong>Pengumuman Seleksi:</strong> Unggah surat balasan diterima atau surat penolakan dari instansi melalui menu konfirmasi di dashboard.</div>
                         </div>
                         <div style="display: flex; gap: 8px;">
                             <span style="font-weight: 700; color: #2563eb; width: 18px; height: 18px; border-radius: 50%; background: #eff6ff; display: grid; place-items: center; font-size: 11px; flex-shrink: 0;">4</span>
-                            <div><strong>Kunci Kuota:</strong> Konfirmasi diterima akan langsung mengunci kuota tempat KP secara otomatis.</div>
+                            <div><strong>Verifikasi Admin &amp; Pembimbing:</strong> Admin Jurusan memverifikasi surat balasan sebelum status masuk tahap penetapan Dosen Pembimbing dan mengunci kuota.</div>
                         </div>
                     </div>
                 </div>

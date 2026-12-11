@@ -160,6 +160,14 @@ class StudentPortalTest extends TestCase
 
     public function test_acceptance_uses_quota_from_the_application_period_only(): void
     {
+        Storage::fake('public');
+
+        $admin = User::query()->create([
+            'name' => 'Admin Kuota Periode',
+            'email' => 'admin-kuota-periode@simpul.test',
+            'password' => 'secret123',
+            'role' => 'admin',
+        ]);
         $company = Company::create(['name' => 'PT Kuota Antar Periode', 'city' => 'Bandar Lampung', 'address' => 'Jalan Merdeka']);
 
         for ($index = 1; $index <= 3; $index++) {
@@ -197,15 +205,36 @@ class StudentPortalTest extends TestCase
         ]);
 
         $this->actingAs($applicant)
-            ->post(route('mahasiswa.applications.confirm-acceptance', $internshipId))
+            ->post(route('mahasiswa.applications.confirm-acceptance', $internshipId), [
+                'confirmation_letter_file' => UploadedFile::fake()->create('surat-balasan.pdf', 120, 'application/pdf'),
+            ])
             ->assertRedirect(route('mahasiswa.dashboard'))
             ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('internships', ['id' => $internshipId, 'status' => 'approved']);
+        // Status belum berubah sebelum verifikasi Admin
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'status' => 'letter_issued',
+            'company_confirmation_type' => 'accepted',
+            'company_confirmation_status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('students', ['id' => $applicant->student->id, 'status' => 'belum_kp']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.applications.verify-confirmation', $internshipId), [
+                'decision' => 'approve',
+            ])
+            ->assertRedirect(route('admin.applications.index'));
+
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'status' => 'approved',
+            'company_confirmation_status' => 'approved',
+        ]);
         $this->assertDatabaseHas('students', ['id' => $applicant->student->id, 'status' => 'kp_aktif']);
     }
 
-    public function test_student_dashboard_uses_confirmation_and_feedback_modals(): void
+    public function test_student_dashboard_links_to_dedicated_confirmation_pages_and_uses_feedback_modals(): void
     {
         $user = $this->createStudentUser();
         $company = Company::create([
@@ -214,7 +243,7 @@ class StudentPortalTest extends TestCase
             'city' => 'Bandar Lampung',
         ]);
 
-        DB::table('internships')->insert([
+        $internshipId = DB::table('internships')->insertGetId([
             'student_id' => $user->student->id,
             'company_id' => $company->id,
             'group_id' => null,
@@ -236,11 +265,22 @@ class StudentPortalTest extends TestCase
             ->assertOk()
             ->assertSee('id="simpulFeedbackModal"', false)
             ->assertSee('id="simpulConfirmModal"', false)
-            ->assertSee('data-simpul-confirm-title="Konfirmasi Penerimaan KP"', false)
-            ->assertSee('data-simpul-confirm-title="Konfirmasi Penolakan Instansi"', false)
-            ->assertSee('Jika diterima, klik tombol hijau tanpa mengisi alasan penolakan.')
-            ->assertSee('name="rejection_reason"', false)
-            ->assertSee('required', false);
+            ->assertSee('href="'.route('mahasiswa.applications.confirm-acceptance.show', $internshipId).'"', false)
+            ->assertSee('href="'.route('mahasiswa.applications.confirm-rejection.show', $internshipId).'"', false)
+            ->assertSee('Saya Diterima di Instansi')
+            ->assertSee('Konfirmasi Pengajuan Ditolak')
+            ->assertDontSee('name="rejection_reason"', false);
+
+        $this->get(route('mahasiswa.applications.confirm-acceptance.show', $internshipId))
+            ->assertOk()
+            ->assertSee('Konfirmasi Diterima di Instansi')
+            ->assertSee('name="confirmation_letter_file"', false);
+
+        $this->get(route('mahasiswa.applications.confirm-rejection.show', $internshipId))
+            ->assertOk()
+            ->assertSee('Konfirmasi Pengajuan Ditolak oleh Instansi')
+            ->assertSee('name="confirmation_letter_file"', false)
+            ->assertSee('name="rejection_reason"', false);
     }
 
     public function test_student_notification_deletion_uses_confirmation_modal(): void
@@ -1414,7 +1454,7 @@ class StudentPortalTest extends TestCase
         $this->assertSame('pending', $internships[1]->status);
     }
 
-    public function test_student_must_provide_a_reason_before_confirming_company_rejection(): void
+    public function test_student_must_provide_reason_and_letter_before_confirming_company_rejection(): void
     {
         $student = $this->createStudentUser('2417059110');
         $admin = User::query()->create([
@@ -1426,25 +1466,27 @@ class StudentPortalTest extends TestCase
         $internshipId = $this->createActiveInternshipFor($student, 'letter_issued');
 
         $this->actingAs($student)
-            ->from(route('mahasiswa.dashboard'))
+            ->from(route('mahasiswa.applications.confirm-rejection.show', $internshipId))
             ->post(route('mahasiswa.applications.confirm-rejection', $internshipId))
-            ->assertRedirect(route('mahasiswa.dashboard'))
+            ->assertRedirect(route('mahasiswa.applications.confirm-rejection.show', $internshipId))
             ->assertSessionHasErrors([
                 'rejection_reason' => 'Tuliskan alasan penolakan dari instansi sebelum mengonfirmasi status ditolak.',
+                'confirmation_letter_file' => 'Surat penolakan dari instansi wajib diunggah.',
             ]);
 
         $this->assertDatabaseHas('internships', [
             'id' => $internshipId,
             'status' => 'letter_issued',
             'student_rejection_reason' => null,
+            'company_confirmation_status' => null,
         ]);
         $this->assertDatabaseMissing('notifications', [
             'user_id' => $admin->id,
-            'title' => 'Laporan Penolakan KP oleh Instansi',
+            'title' => 'Verifikasi Konfirmasi Penolakan Instansi',
         ]);
     }
 
-    public function test_group_rejection_notifies_admin_and_members_and_allows_new_application(): void
+    public function test_group_rejection_requires_admin_verification_before_opening_new_application(): void
     {
         Storage::fake('public');
 
@@ -1488,32 +1530,80 @@ class StudentPortalTest extends TestCase
         $this->actingAs($outsider)
             ->post(route('mahasiswa.applications.confirm-rejection', $internshipId), [
                 'rejection_reason' => $reason,
+                'confirmation_letter_file' => UploadedFile::fake()->create('surat-tolak.pdf', 120, 'application/pdf'),
             ])
             ->assertForbidden();
 
         $this->actingAs($member)
             ->post(route('mahasiswa.applications.confirm-rejection', $internshipId), [
                 'rejection_reason' => $reason,
+                'confirmation_letter_file' => UploadedFile::fake()->create('surat-tolak.pdf', 120, 'application/pdf'),
             ])
             ->assertRedirect(route('mahasiswa.dashboard'))
             ->assertSessionHas('success');
 
+        // Status belum berubah menjadi rejected sebelum diverifikasi Admin
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'status' => 'letter_issued',
+            'company_confirmation_type' => 'rejected',
+            'company_confirmation_status' => 'pending',
+            'student_rejection_reason' => $reason,
+        ]);
+        $confirmationPath = DB::table('internships')->where('id', $internshipId)->value('company_confirmation_letter_path');
+        $this->assertNotNull($confirmationPath);
+        Storage::disk('public')->assertExists($confirmationPath);
+
+        foreach ([$leader, $member] as $groupStudent) {
+            $this->assertDatabaseHas('notifications', [
+                'user_id' => $groupStudent->id,
+                'title' => 'Konfirmasi Penolakan KP Dikirim',
+            ]);
+        }
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $admin->id,
+            'title' => 'Verifikasi Konfirmasi Penolakan Instansi',
+        ]);
+
+        // Mahasiswa tetap di Langkah 1 dan belum bisa buat pengajuan baru sebelum diverifikasi Admin
+        $this->actingAs($member)
+            ->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('Langkah 1 dari 5')
+            ->assertSee('Konfirmasi Penolakan Dikirim')
+            ->assertSee('Lihat Surat Penolakan');
+
+        $this->get(route('mahasiswa.applications.create'))
+            ->assertRedirect(route('mahasiswa.dashboard'));
+
+        // Admin membaca file penolakan dan menyetujui konfirmasi penolakan
+        $this->actingAs($admin)
+            ->get(route('admin.applications.document', [$internshipId, 'confirmation']))
+            ->assertOk();
+
+        $this->get(route('admin.applications.edit', $internshipId))
+            ->assertOk()
+            ->assertSee('Konfirmasi Pengumuman dari Mahasiswa')
+            ->assertSee($reason)
+            ->assertSee('Setujui Konfirmasi Ditolak');
+
+        $this->post(route('admin.applications.verify-confirmation', $internshipId), [
+            'decision' => 'approve',
+        ])->assertRedirect(route('admin.applications.index'));
+
         $this->assertDatabaseHas('internships', [
             'id' => $internshipId,
             'status' => 'rejected',
+            'company_confirmation_status' => 'approved',
             'student_rejection_reason' => $reason,
         ]);
+
         foreach ([$leader, $member] as $groupStudent) {
             $this->assertDatabaseHas('notifications', [
                 'user_id' => $groupStudent->id,
                 'title' => 'Pengajuan KP Ditolak oleh Instansi',
             ]);
         }
-        $this->assertDatabaseHas('notifications', [
-            'user_id' => $admin->id,
-            'title' => 'Laporan Penolakan KP oleh Instansi',
-            'message' => "{$member->name} (".ApplicationCode::format($internshipId).") mengonfirmasi ditolak oleh PT Logbook Test. Alasan: {$reason}",
-        ]);
 
         $this->actingAs($member)
             ->get(route('mahasiswa.dashboard'))
@@ -1569,7 +1659,7 @@ class StudentPortalTest extends TestCase
         ]);
     }
 
-    public function test_two_step_kp_flow_admin_issues_letter_student_downloads_and_confirms_acceptance(): void
+    public function test_two_step_kp_flow_with_confirmation_upload_and_admin_verification_unlocks_supervisor_step(): void
     {
         Storage::fake('public');
 
@@ -1579,6 +1669,19 @@ class StudentPortalTest extends TestCase
             'email' => 'admin-surat@simpul.test',
             'password' => 'secret123',
             'role' => 'admin',
+        ]);
+        $supervisorUser = User::query()->create([
+            'name' => 'Dosen Pembimbing Test',
+            'email' => 'dosen-pembimbing-flow@simpul.test',
+            'password' => 'secret123',
+            'role' => 'supervisor',
+        ]);
+        $supervisorId = DB::table('supervisors')->insertGetId([
+            'user_id' => $supervisorUser->id,
+            'nip' => '198001012010011001',
+            'department' => 'Ilmu Komputer',
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $this->actingAs($user)
@@ -1600,7 +1703,9 @@ class StudentPortalTest extends TestCase
         $this->assertSame('pending', $internship->status);
 
         // Mahasiswa belum dapat mengonfirmasi diterima sebelum Admin menerbitkan surat rekomendasi
-        $this->post(route('mahasiswa.applications.confirm-acceptance', $internship->id))
+        $this->post(route('mahasiswa.applications.confirm-acceptance', $internship->id), [
+            'confirmation_letter_file' => UploadedFile::fake()->create('balasan.pdf', 100, 'application/pdf'),
+        ])->assertRedirect(route('mahasiswa.dashboard'))
             ->assertSessionHas('error');
 
         $this->assertDatabaseHas('internships', ['id' => $internship->id, 'status' => 'pending']);
@@ -1624,28 +1729,89 @@ class StudentPortalTest extends TestCase
             ->value('recommendation_letter_path');
         Storage::disk('public')->assertExists($recommendationLetterPath);
 
-        // Status mahasiswa tetap belum_kp sampai perusahaan mengonfirmasi
+        // Mahasiswa mengunduh surat rekomendasi lalu membuka halaman konfirmasi diterima dan mengunggah surat balasan
+        $this->actingAs($user)
+            ->get(route('mahasiswa.applications.recommendation-letter', $internship->id))
+            ->assertOk();
+
+        $this->get(route('mahasiswa.applications.confirm-acceptance.show', $internship->id))
+            ->assertOk()
+            ->assertSee('Upload Surat Balasan Penerimaan dari Perusahaan');
+
+        $this->post(route('mahasiswa.applications.confirm-acceptance', $internship->id), [
+            'confirmation_letter_file' => UploadedFile::fake()->create('surat-balasan-pt.pdf', 160, 'application/pdf'),
+        ])
+            ->assertRedirect(route('mahasiswa.dashboard'))
+            ->assertSessionHas('success');
+
+        // Status mahasiswa & KP BELUM berubah menjadi approved / kp_aktif sebelum Admin memverifikasi
+        $this->assertDatabaseHas('internships', [
+            'id' => $internship->id,
+            'status' => 'letter_issued',
+            'company_confirmation_type' => 'accepted',
+            'company_confirmation_status' => 'pending',
+        ]);
         $this->assertDatabaseHas('students', [
             'id' => $user->student->id,
             'status' => 'belum_kp',
         ]);
 
-        // Mahasiswa mengunduh surat rekomendasi yang telah diunggah sebelum mengonfirmasi penerimaan.
-        $this->actingAs($user)
-            ->get(route('mahasiswa.applications.recommendation-letter', $internship->id))
+        // Mahasiswa tetap di Langkah 1 dan belum masuk ke daftar penetapan pembimbing
+        $this->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('Langkah 1 dari 5')
+            ->assertSee('Konfirmasi Diterima Dikirim')
+            ->assertSee('Lihat Surat Balasan');
+
+        $this->get(route('mahasiswa.applications.confirmation-letter', $internship->id))
             ->assertOk();
 
-        $this->post(route('mahasiswa.applications.confirm-acceptance', $internship->id))
-            ->assertRedirect(route('mahasiswa.dashboard'))
-            ->assertSessionHas('success');
+        $this->actingAs($admin)
+            ->get(route('admin.groups.index'))
+            ->assertOk()
+            ->assertDontSee('Implementasi Dashboard Analitik');
+
+        // Admin membaca file balasan dan memverifikasi konfirmasi diterima
+        $this->get(route('admin.applications.document', [$internship->id, 'confirmation']))
+            ->assertOk();
+
+        $this->get(route('admin.applications.edit', $internship->id))
+            ->assertOk()
+            ->assertSee('Diterima di Instansi')
+            ->assertSee('Setujui Konfirmasi Diterima (Lanjut ke Pembimbing)');
+
+        $this->post(route('admin.applications.verify-confirmation', $internship->id), [
+            'decision' => 'approve',
+        ])->assertRedirect(route('admin.applications.index'));
 
         $this->assertDatabaseHas('internships', [
             'id' => $internship->id,
             'status' => 'approved',
+            'company_confirmation_status' => 'approved',
         ]);
         $this->assertDatabaseHas('students', [
             'id' => $user->student->id,
             'status' => 'kp_aktif',
+        ]);
+
+        // Sekarang mahasiswa masuk ke Langkah 2 (Diterima & Pembimbing) dan muncul di Kelompok & Pembimbing Admin
+        $this->actingAs($user)
+            ->get(route('mahasiswa.dashboard'))
+            ->assertOk()
+            ->assertSee('Langkah 2 dari 5');
+
+        $this->actingAs($admin)
+            ->get(route('admin.groups.index'))
+            ->assertOk()
+            ->assertSee('Implementasi Dashboard Analitik');
+
+        $this->post(route('admin.groups.assign-supervisor', $internship->id), [
+            'supervisor_id' => $supervisorId,
+        ])->assertRedirect(route('admin.groups.index'));
+
+        $this->assertDatabaseHas('internships', [
+            'id' => $internship->id,
+            'supervisor_id' => $supervisorId,
         ]);
     }
 

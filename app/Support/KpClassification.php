@@ -33,6 +33,8 @@ class KpClassification
         string $status,
         ?string $endDate = null,
         bool $hasSidang = false,
+        ?string $companyConfirmationStatus = null,
+        ?string $companyConfirmationType = null,
     ): array {
         if ($status === 'rejected') {
             return [
@@ -65,6 +67,18 @@ class KpClassification
         }
 
         if ($status === 'letter_issued') {
+            if ($companyConfirmationStatus === 'pending') {
+                return [
+                    'key' => self::KEY_APPLYING,
+                    'substage' => 'confirmation_pending',
+                    'label' => 'Mengajukan KP',
+                    'detail_label' => $companyConfirmationType === 'rejected'
+                        ? 'Konfirmasi penolakan · Menunggu verifikasi Admin'
+                        : 'Konfirmasi diterima · Menunggu verifikasi Admin',
+                    'pill_class' => 'pending',
+                ];
+            }
+
             return [
                 'key' => self::KEY_APPLYING,
                 'substage' => 'letter_issued',
@@ -126,6 +140,8 @@ class KpClassification
             (string) $internship->status,
             $internship->end_date?->format('Y-m-d'),
             $hasSidang,
+            $internship->company_confirmation_status,
+            $internship->company_confirmation_type,
         );
     }
 

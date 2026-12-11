@@ -54,7 +54,7 @@ class DashboardController extends Controller
         $classification = $internship ? KpClassification::forModel($internship) : null;
         $currentStep = 1;
         if ($internship && $classification) {
-            if (in_array($classification['substage'], ['pending_verification', 'letter_issued'], true)) {
+            if (in_array($classification['substage'], ['pending_verification', 'letter_issued', 'confirmation_pending'], true)) {
                 $currentStep = 1;
             } elseif ($classification['substage'] === 'approved_prep') {
                 $currentStep = 2;

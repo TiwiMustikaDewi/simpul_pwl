@@ -12,8 +12,10 @@ use App\Models\Student;
 use App\Models\User;
 use App\Support\KpPeriod;
 use App\Support\UploadStorage;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -445,138 +447,50 @@ class ApplicationController extends Controller
         );
     }
 
+    public function showConfirmAcceptance(Internship $internship): View|RedirectResponse
+    {
+        $student = Auth::user()->student;
+        abort_if(! $this->ownsInternship($internship, $student), 403, 'Akses tidak sah.');
+
+        if ($redirect = $this->ensureCanSubmitConfirmation($internship)) {
+            return $redirect;
+        }
+
+        $internship->load(['company', 'group.leader.user', 'group.members.student.user']);
+
+        return view('student.applications.confirm-acceptance', [
+            'internship' => $internship,
+            'student' => $student,
+        ]);
+    }
+
     /**
-     * Konfirmasi bahwa mahasiswa telah resmi diterima oleh instansi tempat KP.
+     * Kirim konfirmasi diterima beserta surat balasan dari instansi untuk diverifikasi Admin.
      */
     public function confirmAcceptance(Request $request, Internship $internship): RedirectResponse
     {
         $user = Auth::user();
         $student = $user->student;
+        abort_if(! $this->ownsInternship($internship, $student), 403, 'Akses tidak sah.');
 
-        if (! $student || ($internship->student_id !== $student->id && ! $internship->group?->members()->where('student_id', $student->id)->exists())) {
-            abort(403, 'Akses tidak sah.');
+        if ($redirect = $this->ensureCanSubmitConfirmation($internship)) {
+            return $redirect;
         }
 
-        if ($internship->status === 'pending') {
-            return back()->with('error', 'Pengajuan berkas Anda masih menunggu verifikasi Admin Jurusan dan penerbitan Surat Rekomendasi.');
-        }
+        $request->validate([
+            'confirmation_letter_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'confirmation_letter_file.required' => 'Surat balasan penerimaan dari instansi wajib diunggah.',
+            'confirmation_letter_file.mimes' => 'File surat balasan harus berupa PDF, JPG, atau PNG.',
+            'confirmation_letter_file.max' => 'Ukuran file surat balasan maksimal 5 MB.',
+        ]);
 
-        if ($internship->status !== 'letter_issued') {
-            return back()->with('error', 'Status pengajuan sudah tidak dalam masa tunggu konfirmasi penerimaan instansi.');
-        }
-
-        $company = $internship->company;
-        $period = KpPeriod::resolve(
-            $internship->start_date?->format('Y-m-d'),
-            $internship->academic_year,
-            $internship->kp_period ? (int) $internship->kp_period : null
-        );
-        $quota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
-
-        // Cek apakah kuota sudah penuh sebelum konfirmasi ini
-        if ($internship->type === 'group' && ! $quota['can_accept_group']) {
-            $internship->update([
-                'status' => 'rejected',
-                'admin_note' => "Tempat KP di {$company->name} sudah diisi oleh mahasiswa lain yang lebih dulu diterima.",
-            ]);
-
-            return redirect()->route('mahasiswa.dashboard')->with(
-                'error',
-                "Mohon maaf, kuota tempat KP di {$company->name} telah terisi penuh oleh mahasiswa lain. Silakan ajukan ke instansi tujuan lain."
-            );
-        }
-
-        if ($internship->type === 'individual' && ! $quota['can_accept_individual']) {
-            $internship->update([
-                'status' => 'rejected',
-                'admin_note' => "Tempat KP di {$company->name} sudah diisi oleh mahasiswa lain yang lebih dulu diterima.",
-            ]);
-
-            return redirect()->route('mahasiswa.dashboard')->with(
-                'error',
-                "Mohon maaf, kuota individu (maksimal 3) di {$company->name} telah terisi penuh oleh mahasiswa yang lebih dulu diterima."
-            );
-        }
-
-        DB::transaction(function () use ($internship, $company, $user, $period): void {
-            // Ubah status mahasiswa menjadi approved / diterima
-            $internship->update([
-                'status' => 'approved',
-                'company_confirmed_at' => now(),
-                'admin_note' => 'Mahasiswa telah mengonfirmasi bahwa mereka resmi DITERIMA oleh pihak instansi.',
-            ]);
-
-            $studentIds = collect([(int) $internship->student_id]);
-            if ($internship->group_id !== null) {
-                $studentIds = $studentIds->merge(
-                    DB::table('internship_group_members')
-                        ->where('group_id', $internship->group_id)
-                        ->pluck('student_id')
-                        ->map(fn ($id): int => (int) $id)
-                );
-            }
-            $studentIds = $studentIds->unique()->values();
-
-            DB::table('students')
-                ->whereIn('id', $studentIds)
-                ->update([
-                    'status' => 'kp_aktif',
-                    'updated_at' => now(),
-                ]);
-
-            $recipientUserIds = DB::table('students')
-                ->whereIn('id', $studentIds)
-                ->pluck('user_id');
-
-            foreach ($recipientUserIds as $recipientUserId) {
-                Notification::create([
-                    'user_id' => $recipientUserId,
-                    'title' => 'Konfirmasi Diterima di Instansi Berhasil',
-                    'message' => "Selamat! Status pengajuan KP Anda di {$company->name} telah berhasil diperbarui menjadi DITERIMA. Kuota Anda resmi terkunci.",
-                    'is_read' => false,
-                ]);
-            }
-
-            $applicationCode = $internship->applicationCode();
-            User::where('role', 'admin')->get()->each(function (User $admin) use ($user, $company, $applicationCode): void {
-                Notification::create([
-                    'user_id' => $admin->id,
-                    'title' => 'Mahasiswa Diterima di Instansi KP',
-                    'message' => "{$user->name} ({$applicationCode}) telah mengonfirmasi resmi DITERIMA oleh {$company->name}. Silakan tetapkan dosen pembimbing.",
-                    'is_read' => false,
-                ]);
-            });
-
-            // Cek apakah kuota instansi sekarang menjadi PENUH
-            $freshQuota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
-            if ($freshQuota['is_full']) {
-                // Otomatis ubah status pendaftar lain di instansi ini yang masih menunggu menjadi rejected
-                $otherPendingInternships = Internship::where('company_id', $company->id)
-                    ->where('id', '!=', $internship->id)
-                    ->whereIn('status', ['pending', 'letter_issued'])
-                    ->where('academic_year', $period['academic_year'])
-                    ->where('kp_period', $period['kp_period'])
-                    ->get();
-
-                foreach ($otherPendingInternships as $other) {
-                    $other->update([
-                        'status' => 'rejected',
-                        'admin_note' => "Tempat KP di {$company->name} sudah diisi oleh mahasiswa yang lebih dulu mengonfirmasi penerimaan (kuota terpenuhi). Silakan ajukan ke instansi lain.",
-                    ]);
-
-                    Notification::create([
-                        'user_id' => $other->student->user_id,
-                        'title' => 'Tempat KP Sudah Terisi Penuh',
-                        'message' => "Pemberitahuan: Kuota tempat KP di {$company->name} telah terisi penuh oleh mahasiswa yang lebih dulu diterima. Anda dapat segera mengajukan pendaftaran baru ke instansi lain.",
-                        'is_read' => false,
-                    ]);
-                }
-            }
-        });
-
-        return redirect()->route('mahasiswa.dashboard')->with(
-            'success',
-            "Selamat! Status pengajuan Anda di {$company->name} resmi diperbarui menjadi DITERIMA. Kuota tempat KP telah berhasil diamankan untuk Anda."
+        return $this->submitCompanyConfirmation(
+            $internship,
+            $user,
+            'accepted',
+            $request->file('confirmation_letter_file'),
+            null
         );
     }
 
@@ -588,7 +502,7 @@ class ApplicationController extends Controller
         $user = Auth::user();
         $student = $user->student;
 
-        if (! $student || ($internship->student_id !== $student->id && ! $internship->group?->members()->where('student_id', $student->id)->exists())) {
+        if (! $this->ownsInternship($internship, $student)) {
             abort(403, 'Akses tidak sah.');
         }
 
@@ -616,87 +530,91 @@ class ApplicationController extends Controller
         );
     }
 
+    public function showConfirmRejection(Internship $internship): View|RedirectResponse
+    {
+        $student = Auth::user()->student;
+        abort_if(! $this->ownsInternship($internship, $student), 403, 'Akses tidak sah.');
+
+        if ($redirect = $this->ensureCanSubmitConfirmation($internship)) {
+            return $redirect;
+        }
+
+        $internship->load(['company', 'group.leader.user', 'group.members.student.user']);
+
+        return view('student.applications.confirm-rejection', [
+            'internship' => $internship,
+            'student' => $student,
+        ]);
+    }
+
     public function confirmRejection(Request $request, Internship $internship): RedirectResponse
     {
         $user = Auth::user();
         $student = $user->student;
+        abort_if(! $this->ownsInternship($internship, $student), 403, 'Akses tidak sah.');
 
-        if (! $student || ($internship->student_id !== $student->id && ! $internship->group?->members()->where('student_id', $student->id)->exists())) {
-            abort(403, 'Akses tidak sah.');
+        if ($redirect = $this->ensureCanSubmitConfirmation($internship)) {
+            return $redirect;
         }
 
         $validated = $request->validate([
             'rejection_reason' => ['required', 'string', 'max:5000'],
+            'confirmation_letter_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
             'rejection_reason.required' => 'Tuliskan alasan penolakan dari instansi sebelum mengonfirmasi status ditolak.',
+            'confirmation_letter_file.required' => 'Surat penolakan dari instansi wajib diunggah.',
+            'confirmation_letter_file.mimes' => 'File surat penolakan harus berupa PDF, JPG, atau PNG.',
+            'confirmation_letter_file.max' => 'Ukuran file surat penolakan maksimal 5 MB.',
         ]);
 
-        if ($internship->status !== 'letter_issued') {
-            return back()->with('error', 'Konfirmasi penolakan hanya dapat dilakukan setelah Surat Rekomendasi diterbitkan.');
-        }
-
-        $company = $internship->company;
-        $rejectionReason = trim($validated['rejection_reason']);
-
-        $updated = DB::transaction(function () use ($internship, $user, $company, $rejectionReason): bool {
-            $currentInternship = Internship::query()
-                ->whereKey($internship->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($currentInternship->status !== 'letter_issued') {
-                return false;
-            }
-
-            $currentInternship->update([
-                'status' => 'rejected',
-                'student_rejection_reason' => $rejectionReason,
-            ]);
-
-            $studentIds = collect([(int) $currentInternship->student_id]);
-            if ($currentInternship->group_id !== null) {
-                $studentIds = $studentIds->merge(
-                    DB::table('internship_group_members')
-                        ->where('group_id', $currentInternship->group_id)
-                        ->pluck('student_id')
-                        ->map(fn ($studentId): int => (int) $studentId)
-                );
-            }
-
-            $recipientUserIds = DB::table('students')
-                ->whereIn('id', $studentIds->unique())
-                ->pluck('user_id');
-            $applicationCode = $currentInternship->applicationCode();
-
-            foreach ($recipientUserIds as $recipientUserId) {
-                Notification::create([
-                    'user_id' => $recipientUserId,
-                    'title' => 'Pengajuan KP Ditolak oleh Instansi',
-                    'message' => "Pengajuan KP Anda ({$applicationCode}) di {$company->name} telah dinyatakan ditolak oleh instansi. Alasan: {$rejectionReason} Anda dapat mengajukan KP baru.",
-                    'is_read' => false,
-                ]);
-            }
-
-            User::query()->where('role', 'admin')->get()->each(function (User $admin) use ($user, $company, $applicationCode, $rejectionReason): void {
-                Notification::create([
-                    'user_id' => $admin->id,
-                    'title' => 'Laporan Penolakan KP oleh Instansi',
-                    'message' => "{$user->name} ({$applicationCode}) mengonfirmasi ditolak oleh {$company->name}. Alasan: {$rejectionReason}",
-                    'is_read' => false,
-                ]);
-            });
-
-            return true;
-        });
-
-        if (! $updated) {
-            return back()->with('error', 'Status pengajuan sudah berubah dan tidak dapat dikonfirmasi kembali.');
-        }
-
-        return redirect()->route('mahasiswa.dashboard')->with(
-            'success',
-            "Pengajuan KP di {$company->name} resmi ditolak. Alasan telah disampaikan kepada Admin dan Anda dapat mengajukan KP baru."
+        return $this->submitCompanyConfirmation(
+            $internship,
+            $user,
+            'rejected',
+            $request->file('confirmation_letter_file'),
+            trim($validated['rejection_reason'])
         );
+    }
+
+    /**
+     * Unduh atau lihat surat balasan/penolakan instansi yang diunggah mahasiswa.
+     */
+    public function downloadConfirmationLetter(Internship $internship): BinaryFileResponse|StreamedResponse|RedirectResponse
+    {
+        $student = Auth::user()->student;
+        abort_if(! $this->ownsInternship($internship, $student), 403, 'Akses tidak sah.');
+
+        $path = $internship->company_confirmation_letter_path;
+        $disk = UploadStorage::resolveDiskWithFile($path);
+
+        if (! $path || $disk === null) {
+            return redirect()->route('mahasiswa.dashboard')->with(
+                'error',
+                'File surat balasan dari instansi belum tersedia.'
+            );
+        }
+
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $prefix = $internship->company_confirmation_type === 'rejected' ? 'surat-penolakan-' : 'surat-balasan-';
+        $downloadName = $prefix.Str::slug($internship->applicationCode()).($extension !== '' ? '.'.$extension : '');
+
+        if (in_array($extension, ['pdf', 'jpg', 'jpeg', 'png'], true) && $disk instanceof FilesystemAdapter) {
+            $mime = match ($extension) {
+                'pdf' => 'application/pdf',
+                'png' => 'image/png',
+                default => 'image/jpeg',
+            };
+
+            return $disk->response($path, $downloadName, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="'.$downloadName.'"',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        return $disk->download($path, $downloadName, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
@@ -706,7 +624,7 @@ class ApplicationController extends Controller
     {
         $student = Auth::user()->student;
 
-        if (! $student || ($internship->student_id !== $student->id && ! $internship->group?->members()->where('student_id', $student->id)->exists())) {
+        if (! $this->ownsInternship($internship, $student)) {
             abort(403, 'Akses tidak sah.');
         }
 
@@ -742,5 +660,165 @@ class ApplicationController extends Controller
         return view('student.applications.recommendation-letter', [
             'internship' => $internship,
         ]);
+    }
+
+    private function ownsInternship(Internship $internship, ?Student $student): bool
+    {
+        if (! $student) {
+            return false;
+        }
+
+        return $internship->student_id === $student->id
+            || ($internship->group?->members()->where('student_id', $student->id)->exists() ?? false);
+    }
+
+    private function ensureCanSubmitConfirmation(Internship $internship): ?RedirectResponse
+    {
+        if ($internship->status === 'pending') {
+            return redirect()->route('mahasiswa.dashboard')->with(
+                'error',
+                'Pengajuan berkas Anda masih menunggu verifikasi Admin Jurusan dan penerbitan Surat Rekomendasi.'
+            );
+        }
+
+        if ($internship->status !== 'letter_issued') {
+            return redirect()->route('mahasiswa.dashboard')->with(
+                'error',
+                'Status pengajuan sudah tidak dalam masa tunggu konfirmasi penerimaan instansi.'
+            );
+        }
+
+        if ($internship->company_confirmation_status === 'pending') {
+            return redirect()->route('mahasiswa.dashboard')->with(
+                'info',
+                'Konfirmasi hasil dari instansi sudah dikirim dan sedang menunggu verifikasi Admin Jurusan.'
+            );
+        }
+
+        return null;
+    }
+
+    private function submitCompanyConfirmation(
+        Internship $internship,
+        User $user,
+        string $confirmationType,
+        UploadedFile $file,
+        ?string $rejectionReason
+    ): RedirectResponse {
+        $letterPath = UploadStorage::store($file, 'applications/confirmations');
+        if (! is_string($letterPath)) {
+            return back()->withInput()->withErrors([
+                'confirmation_letter_file' => 'File surat gagal disimpan. Silakan unggah kembali.',
+            ]);
+        }
+
+        $company = $internship->company;
+        $oldLetterPath = null;
+
+        $saved = DB::transaction(function () use (
+            $internship,
+            $user,
+            $company,
+            $confirmationType,
+            $letterPath,
+            $rejectionReason,
+            &$oldLetterPath
+        ): bool {
+            $currentInternship = Internship::query()
+                ->whereKey($internship->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($currentInternship->status !== 'letter_issued' || $currentInternship->company_confirmation_status === 'pending') {
+                return false;
+            }
+
+            $oldLetterPath = $currentInternship->company_confirmation_letter_path;
+
+            $query = Internship::query();
+            if ($currentInternship->group_id !== null) {
+                $query->where('group_id', $currentInternship->group_id);
+            } else {
+                $query->whereKey($currentInternship->id);
+            }
+
+            $query->where('status', 'letter_issued')->update([
+                'company_confirmation_type' => $confirmationType,
+                'company_confirmation_status' => 'pending',
+                'company_confirmation_letter_path' => $letterPath,
+                'company_confirmed_at' => now(),
+                'company_confirmation_verified_at' => null,
+                'student_rejection_reason' => $confirmationType === 'rejected' ? $rejectionReason : null,
+                'admin_note' => $currentInternship->company_confirmation_status === 'rejected' ? null : $currentInternship->admin_note,
+                'updated_at' => now(),
+            ]);
+
+            $studentIds = collect([(int) $currentInternship->student_id]);
+            if ($currentInternship->group_id !== null) {
+                $studentIds = $studentIds->merge(
+                    DB::table('internship_group_members')
+                        ->where('group_id', $currentInternship->group_id)
+                        ->pluck('student_id')
+                        ->map(fn ($studentId): int => (int) $studentId)
+                );
+            }
+
+            $recipientUserIds = DB::table('students')
+                ->whereIn('id', $studentIds->unique())
+                ->pluck('user_id');
+            $applicationCode = $currentInternship->applicationCode();
+            $isAccepted = $confirmationType === 'accepted';
+
+            foreach ($recipientUserIds as $recipientUserId) {
+                Notification::create([
+                    'user_id' => $recipientUserId,
+                    'title' => $isAccepted ? 'Konfirmasi Penerimaan KP Dikirim' : 'Konfirmasi Penolakan KP Dikirim',
+                    'message' => $isAccepted
+                        ? "Konfirmasi DITERIMA beserta surat balasan dari {$company->name} ({$applicationCode}) berhasil dikirim. Status KP menunggu verifikasi Admin Jurusan sebelum lanjut ke tahap pemilihan dosen pembimbing."
+                        : "Laporan DITOLAK beserta surat penolakan dari {$company->name} ({$applicationCode}) berhasil dikirim. Menunggu verifikasi Admin Jurusan.",
+                    'is_read' => false,
+                ]);
+            }
+
+            User::query()->where('role', 'admin')->get()->each(function (User $admin) use (
+                $user,
+                $company,
+                $applicationCode,
+                $isAccepted,
+                $rejectionReason
+            ): void {
+                Notification::create([
+                    'user_id' => $admin->id,
+                    'title' => $isAccepted
+                        ? 'Verifikasi Konfirmasi Penerimaan Instansi'
+                        : 'Verifikasi Konfirmasi Penolakan Instansi',
+                    'message' => $isAccepted
+                        ? "{$user->name} ({$applicationCode}) mengonfirmasi DITERIMA oleh {$company->name} dan mengunggah surat balasan. Silakan periksa dan verifikasi."
+                        : "{$user->name} ({$applicationCode}) mengonfirmasi DITOLAK oleh {$company->name} dan mengunggah surat penolakan. Alasan: {$rejectionReason}. Silakan periksa dan verifikasi.",
+                    'is_read' => false,
+                ]);
+            });
+
+            return true;
+        });
+
+        if (! $saved) {
+            UploadStorage::delete($letterPath);
+
+            return redirect()->route('mahasiswa.dashboard')->with(
+                'error',
+                'Status pengajuan sudah berubah atau sedang menunggu verifikasi Admin.'
+            );
+        }
+
+        if ($oldLetterPath && $oldLetterPath !== $letterPath) {
+            UploadStorage::delete($oldLetterPath);
+        }
+
+        $successMessage = $confirmationType === 'accepted'
+            ? "Konfirmasi penerimaan beserta surat balasan dari {$company->name} berhasil dikirim! Status KP menunggu verifikasi Admin Jurusan sebelum lanjut ke tahap penetapan dosen pembimbing."
+            : "Konfirmasi penolakan beserta surat penolakan dari {$company->name} berhasil dikirim! Pengajuan Anda menunggu verifikasi Admin Jurusan.";
+
+        return redirect()->route('mahasiswa.dashboard')->with('success', $successMessage);
     }
 }

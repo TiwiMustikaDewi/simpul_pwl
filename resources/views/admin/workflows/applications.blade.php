@@ -58,7 +58,7 @@
                                 {{ \App\Support\ApplicationCode::format((int) $application->id, $application->application_code) }}
                             </small>
                             {{ $application->title }}
-                            @if (! empty($application->krs_path) || ! empty($application->transcript_path) || ! empty($application->recommendation_letter_path))
+                            @if (! empty($application->krs_path) || ! empty($application->transcript_path) || ! empty($application->recommendation_letter_path) || ! empty($application->company_confirmation_letter_path))
                                 <small style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;">
                                     @if (! empty($application->krs_path))
                                         <a href="{{ route('admin.applications.document', [$application->id, 'krs']) }}" target="_blank" style="color: var(--blue); text-decoration: underline;">KRS</a>
@@ -68,6 +68,11 @@
                                     @endif
                                     @if (! empty($application->recommendation_letter_path))
                                         <a href="{{ route('admin.applications.document', [$application->id, 'letter']) }}" target="_blank" style="color: var(--blue); text-decoration: underline;">Surat</a>
+                                    @endif
+                                    @if (! empty($application->company_confirmation_letter_path))
+                                        <a href="{{ route('admin.applications.document', [$application->id, 'confirmation']) }}" target="_blank" style="color: var(--blue); text-decoration: underline;">
+                                            {{ ($application->company_confirmation_type ?? null) === 'rejected' ? 'Surat Penolakan' : 'Surat Balasan' }}
+                                        </a>
                                     @endif
                                 </small>
                             @endif
@@ -87,16 +92,25 @@
                         </td>
                         <td data-label="Pembimbing">{{ $application->supervisor_name ?? 'Belum ditetapkan' }}</td>
                         <td data-label="Status">
-                            <span class="status-pill {{ $application->status }}">
-                                {{ [
-                                    'pending' => 'Menunggu verifikasi',
-                                    'letter_issued' => 'Surat rekomendasi terbit',
-                                    'approved' => 'Diterima instansi',
-                                    'rejected' => 'Pengajuan Ditolak',
-                                    'in_progress' => 'Sedang berjalan',
-                                    'completed' => 'Selesai',
-                                ][$application->status] ?? $application->status }}
-                            </span>
+                            @if ($application->status === 'letter_issued' && ($application->company_confirmation_status ?? null) === 'pending')
+                                <span class="status-pill pending">
+                                    {{ ($application->company_confirmation_type ?? null) === 'rejected' ? 'Verifikasi Konfirmasi Ditolak' : 'Verifikasi Konfirmasi Diterima' }}
+                                </span>
+                            @else
+                                <span class="status-pill {{ $application->status }}">
+                                    {{ [
+                                        'pending' => 'Menunggu verifikasi',
+                                        'letter_issued' => 'Surat rekomendasi terbit',
+                                        'approved' => 'Diterima instansi',
+                                        'rejected' => 'Pengajuan Ditolak',
+                                        'in_progress' => 'Sedang berjalan',
+                                        'completed' => 'Selesai',
+                                    ][$application->status] ?? $application->status }}
+                                </span>
+                                @if ($application->status === 'letter_issued' && ($application->company_confirmation_status ?? null) === 'rejected')
+                                    <small style="display: block; margin-top: 4px; color: #b91c1c;">Bukti konfirmasi ditolak, menunggu unggah ulang</small>
+                                @endif
+                            @endif
                         </td>
                         <td data-label="Aksi">
                             <a

@@ -36,6 +36,10 @@ class Internship extends Model
         'letter_number',
         'letter_issued_at',
         'company_confirmed_at',
+        'company_confirmation_type',
+        'company_confirmation_status',
+        'company_confirmation_letter_path',
+        'company_confirmation_verified_at',
     ];
 
     protected function casts(): array
@@ -46,6 +50,7 @@ class Internship extends Model
             'kp_period' => 'integer',
             'letter_issued_at' => 'datetime',
             'company_confirmed_at' => 'datetime',
+            'company_confirmation_verified_at' => 'datetime',
         ];
     }
 

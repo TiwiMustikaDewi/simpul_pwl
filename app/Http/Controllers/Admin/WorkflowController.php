@@ -286,7 +286,7 @@ class WorkflowController extends Controller
         ]);
 
         $applications = $applicationsQuery
-            ->orderByRaw("CASE internships.status WHEN 'pending' THEN 0 WHEN 'letter_issued' THEN 1 ELSE 2 END")
+            ->orderByRaw("CASE WHEN internships.status = 'pending' THEN 0 WHEN internships.status = 'letter_issued' AND internships.company_confirmation_status = 'pending' THEN 1 WHEN internships.status = 'letter_issued' THEN 2 ELSE 3 END")
             ->orderByDesc('internships.created_at')
             ->orderByDesc('internships.id')
             ->paginate(15, [
@@ -306,6 +306,10 @@ class WorkflowController extends Controller
                 'internships.recommendation_letter_path',
                 'internships.letter_number',
                 'internships.letter_issued_at',
+                'internships.company_confirmed_at',
+                'internships.company_confirmation_type',
+                'internships.company_confirmation_status',
+                'internships.company_confirmation_letter_path',
                 'internships.created_at',
                 'users.name as student_name',
                 'students.npm',
@@ -352,6 +356,10 @@ class WorkflowController extends Controller
                 'internships.letter_number',
                 'internships.letter_issued_at',
                 'internships.company_confirmed_at',
+                'internships.company_confirmation_type',
+                'internships.company_confirmation_status',
+                'internships.company_confirmation_letter_path',
+                'internships.company_confirmation_verified_at',
                 'users.name as student_name',
                 'users.email as student_email',
                 'students.npm',
@@ -378,11 +386,21 @@ class WorkflowController extends Controller
                 ->get()
             : collect();
 
+        $canVerifyConfirmation = $application->status === 'letter_issued'
+            && $application->company_confirmation_status === 'pending'
+            && in_array($application->company_confirmation_type, ['accepted', 'rejected'], true);
+        $confirmationExtension = $application->company_confirmation_letter_path
+            ? strtolower(pathinfo($application->company_confirmation_letter_path, PATHINFO_EXTENSION))
+            : null;
+
         return view('admin.applications.edit', [
             'application' => $application,
             'groupMembers' => $groupMembers,
-            'canChangeDecision' => in_array($application->status, ['pending', 'letter_issued'], true)
-                || ($application->status === 'rejected' && empty($application->student_rejection_reason)),
+            'canVerifyConfirmation' => $canVerifyConfirmation,
+            'confirmationExtension' => $confirmationExtension,
+            'canChangeDecision' => ! $canVerifyConfirmation
+                && (in_array($application->status, ['pending', 'letter_issued'], true)
+                || ($application->status === 'rejected' && empty($application->student_rejection_reason))),
             'title' => 'Detail Pengajuan KP',
         ]);
     }
@@ -395,6 +413,7 @@ class WorkflowController extends Controller
             'krs' => 'krs_path',
             'transcript' => 'transcript_path',
             'letter' => 'recommendation_letter_path',
+            'confirmation' => 'company_confirmation_letter_path',
             default => null,
         };
 
@@ -505,6 +524,10 @@ class WorkflowController extends Controller
                 return 'student_rejected';
             }
 
+            if ($currentApplication->company_confirmation_status === 'pending') {
+                return 'confirmation_pending';
+            }
+
             $letterPath = $uploadedLetterPath ?? $currentApplication->recommendation_letter_path;
             if (
                 $validated['decision'] === 'letter_issued'
@@ -610,6 +633,10 @@ class WorkflowController extends Controller
             return back()->with('error', 'Pengajuan sudah ditolak oleh instansi dan tidak dapat diterbitkan ulang.');
         }
 
+        if ($result === 'confirmation_pending') {
+            return back()->with('error', 'Konfirmasi hasil instansi dari mahasiswa sedang menunggu verifikasi pada bagian Verifikasi Hasil Konfirmasi.');
+        }
+
         if ($result === 'missing_letter') {
             return back()->withInput()->withErrors([
                 'recommendation_letter_file' => 'Unggah file surat rekomendasi sebelum menyetujui pengajuan.',
@@ -622,6 +649,209 @@ class WorkflowController extends Controller
 
         return to_route('admin.applications.index')
             ->with('success', $successMessage);
+    }
+
+    public function verifyConfirmation(Request $request, int $internship): RedirectResponse
+    {
+        $validated = $request->validate([
+            'decision' => ['required', 'in:approve,reject'],
+            'admin_note' => ['nullable', 'required_if:decision,reject', 'string', 'max:5000'],
+        ], [
+            'admin_note.required_if' => 'Catatan wajib diisi saat menolak hasil konfirmasi mahasiswa agar mahasiswa mengetahui bagian yang perlu diperbaiki.',
+        ]);
+
+        $application = DB::table('internships')
+            ->join('companies', 'companies.id', '=', 'internships.company_id')
+            ->where('internships.id', $internship)
+            ->first([
+                'internships.id',
+                'internships.company_id',
+                'companies.name as company_name',
+            ]);
+
+        abort_if($application === null, 404);
+
+        $result = DB::transaction(function () use ($application, $validated, $internship): string {
+            $company = Company::query()
+                ->whereKey($application->company_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $currentApplication = DB::table('internships')
+                ->where('id', $internship)
+                ->lockForUpdate()
+                ->first();
+
+            abort_if($currentApplication === null, 404);
+
+            if (
+                $currentApplication->status !== 'letter_issued'
+                || $currentApplication->company_confirmation_status !== 'pending'
+                || ! in_array($currentApplication->company_confirmation_type, ['accepted', 'rejected'], true)
+            ) {
+                return 'not_pending_confirmation';
+            }
+
+            $studentIds = collect([(int) $currentApplication->student_id]);
+            if ($currentApplication->group_id !== null) {
+                $studentIds = $studentIds->merge(
+                    DB::table('internship_group_members')
+                        ->where('group_id', $currentApplication->group_id)
+                        ->pluck('student_id')
+                        ->map(fn ($studentId): int => (int) $studentId)
+                );
+            }
+            $studentIds = $studentIds->unique()->values();
+
+            $studentUserIds = DB::table('students')
+                ->whereIn('id', $studentIds)
+                ->pluck('user_id');
+
+            $applicationCode = ApplicationCode::format(
+                (int) $currentApplication->id,
+                $currentApplication->application_code
+            );
+
+            $internships = DB::table('internships');
+            if ($currentApplication->group_id !== null) {
+                $internships->where('group_id', $currentApplication->group_id);
+            } else {
+                $internships->where('id', $internship);
+            }
+
+            $adminNote = trim((string) ($validated['admin_note'] ?? ''));
+
+            if ($validated['decision'] === 'reject') {
+                $internships->where('status', 'letter_issued')->update([
+                    'company_confirmation_status' => 'rejected',
+                    'company_confirmation_verified_at' => now(),
+                    'admin_note' => $adminNote,
+                    'updated_at' => now(),
+                ]);
+
+                foreach ($studentUserIds as $studentUserId) {
+                    Notification::create([
+                        'user_id' => $studentUserId,
+                        'title' => 'Verifikasi Konfirmasi Instansi Ditolak',
+                        'message' => "Konfirmasi hasil instansi untuk pengajuan KP ({$applicationCode}) di {$application->company_name} belum dapat disetujui Admin. Catatan: {$adminNote} Silakan unggah ulang surat balasan yang valid.",
+                        'is_read' => false,
+                    ]);
+                }
+
+                return 'rejected_confirmation';
+            }
+
+            if ($currentApplication->company_confirmation_type === 'accepted') {
+                $period = KpPeriod::resolve(
+                    $currentApplication->start_date,
+                    $currentApplication->academic_year,
+                    $currentApplication->kp_period ? (int) $currentApplication->kp_period : null
+                );
+                $quota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
+                $canAccept = $currentApplication->type === 'group'
+                    ? $quota['can_accept_group']
+                    : $quota['can_accept_individual'];
+
+                if (! $canAccept) {
+                    return 'quota_full';
+                }
+
+                $internships->where('status', 'letter_issued')->update([
+                    'status' => 'approved',
+                    'company_confirmation_status' => 'approved',
+                    'company_confirmation_verified_at' => now(),
+                    'admin_note' => $adminNote !== ''
+                        ? $adminNote
+                        : 'Konfirmasi penerimaan instansi telah diverifikasi dan disetujui Admin Jurusan.',
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('students')
+                    ->whereIn('id', $studentIds)
+                    ->update([
+                        'status' => 'kp_aktif',
+                        'updated_at' => now(),
+                    ]);
+
+                foreach ($studentUserIds as $studentUserId) {
+                    Notification::create([
+                        'user_id' => $studentUserId,
+                        'title' => 'Konfirmasi Penerimaan KP Disetujui Admin',
+                        'message' => "Selamat! Konfirmasi penerimaan KP Anda ({$applicationCode}) di {$application->company_name} telah diverifikasi Admin Jurusan. Status Anda kini DITERIMA dan siap untuk penetapan Dosen Pembimbing.",
+                        'is_read' => false,
+                    ]);
+                }
+
+                $freshQuota = $company->quotaInfoForPeriod($period['academic_year'], $period['kp_period']);
+                if ($freshQuota['is_full']) {
+                    $otherPendingInternships = Internship::query()
+                        ->with('student')
+                        ->where('company_id', $company->id)
+                        ->where('id', '!=', $internship)
+                        ->when(
+                            $currentApplication->group_id !== null,
+                            fn ($q) => $q->where(fn ($sub) => $sub->whereNull('group_id')->orWhere('group_id', '!=', $currentApplication->group_id))
+                        )
+                        ->whereIn('status', ['pending', 'letter_issued'])
+                        ->where('academic_year', $period['academic_year'])
+                        ->where('kp_period', $period['kp_period'])
+                        ->get();
+
+                    foreach ($otherPendingInternships as $other) {
+                        $other->update([
+                            'status' => 'rejected',
+                            'admin_note' => "Tempat KP di {$company->name} sudah diisi oleh mahasiswa yang lebih dulu diterima (kuota terpenuhi). Silakan ajukan ke instansi lain.",
+                        ]);
+
+                        if ($other->student?->user_id) {
+                            Notification::create([
+                                'user_id' => $other->student->user_id,
+                                'title' => 'Tempat KP Sudah Terisi Penuh',
+                                'message' => "Pemberitahuan: Kuota tempat KP di {$company->name} telah terisi penuh oleh mahasiswa yang lebih dulu diterima. Anda dapat segera mengajukan pendaftaran baru ke instansi lain.",
+                                'is_read' => false,
+                            ]);
+                        }
+                    }
+                }
+
+                return 'approved_acceptance';
+            }
+
+            $internships->where('status', 'letter_issued')->update([
+                'status' => 'rejected',
+                'company_confirmation_status' => 'approved',
+                'company_confirmation_verified_at' => now(),
+                'admin_note' => $adminNote !== '' ? $adminNote : null,
+                'updated_at' => now(),
+            ]);
+
+            foreach ($studentUserIds as $studentUserId) {
+                Notification::create([
+                    'user_id' => $studentUserId,
+                    'title' => 'Pengajuan KP Ditolak oleh Instansi',
+                    'message' => "Konfirmasi penolakan pengajuan KP Anda ({$applicationCode}) di {$application->company_name} telah diverifikasi Admin. Alasan: {$currentApplication->student_rejection_reason} Anda dapat mengajukan KP baru.",
+                    'is_read' => false,
+                ]);
+            }
+
+            return 'approved_rejection';
+        });
+
+        if ($result === 'not_pending_confirmation') {
+            return back()->with('error', 'Pengajuan ini tidak memiliki konfirmasi hasil instansi yang sedang menunggu verifikasi.');
+        }
+
+        if ($result === 'quota_full') {
+            return back()->with('error', 'Kuota instansi pada periode pengajuan ini sudah penuh.');
+        }
+
+        $message = match ($result) {
+            'approved_acceptance' => 'Konfirmasi penerimaan mahasiswa berhasil diverifikasi. Status KP kini Diterima Instansi dan siap untuk penetapan dosen pembimbing.',
+            'approved_rejection' => 'Konfirmasi penolakan instansi berhasil diverifikasi. Status pengajuan resmi Ditolak sehingga mahasiswa dapat mengajukan KP baru.',
+            default => 'Bukti konfirmasi mahasiswa ditolak. Mahasiswa telah diminta mengunggah ulang surat balasan yang valid.',
+        };
+
+        return to_route('admin.applications.index')->with('success', $message);
     }
 
     public function groups(): View

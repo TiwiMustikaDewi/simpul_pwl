@@ -2098,4 +2098,61 @@ class AdminWorkflowTest extends TestCase
             'is_read' => false,
         ]);
     }
+
+    public function test_admin_can_reject_student_confirmation_proof_and_student_can_resubmit(): void
+    {
+        Storage::fake('public');
+
+        $admin = $this->createUser('admin');
+        $studentId = $this->createStudent('2417051098');
+        $studentUser = User::findOrFail(DB::table('students')->where('id', $studentId)->value('user_id'));
+        $companyId = $this->createCompany();
+        $internshipId = $this->createInternship($studentId, $companyId, 'letter_issued');
+
+        $this->actingAs($studentUser)
+            ->post(route('mahasiswa.applications.confirm-acceptance', $internshipId), [
+                'confirmation_letter_file' => UploadedFile::fake()->create('buram.jpg', 100, 'image/jpeg'),
+            ])
+            ->assertRedirect(route('mahasiswa.dashboard'));
+
+        $this->actingAs($admin)
+            ->from(route('admin.applications.edit', $internshipId))
+            ->post(route('admin.applications.verify-confirmation', $internshipId), [
+                'decision' => 'reject',
+            ])
+            ->assertRedirect(route('admin.applications.edit', $internshipId))
+            ->assertSessionHasErrors('admin_note');
+
+        $this->post(route('admin.applications.verify-confirmation', $internshipId), [
+            'decision' => 'reject',
+            'admin_note' => 'Lampiran surat balasan buram dan tidak terbaca. Mohon unggah ulang.',
+        ])->assertRedirect(route('admin.applications.index'));
+
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'status' => 'letter_issued',
+            'company_confirmation_status' => 'rejected',
+            'admin_note' => 'Lampiran surat balasan buram dan tidak terbaca. Mohon unggah ulang.',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $studentUser->id,
+            'title' => 'Verifikasi Konfirmasi Instansi Ditolak',
+        ]);
+
+        $this->actingAs($studentUser)
+            ->get(route('mahasiswa.applications.confirm-acceptance.show', $internshipId))
+            ->assertOk()
+            ->assertSee('Konfirmasi Sebelumnya Ditolak Admin')
+            ->assertSee('Lampiran surat balasan buram dan tidak terbaca. Mohon unggah ulang.');
+
+        $this->post(route('mahasiswa.applications.confirm-acceptance', $internshipId), [
+            'confirmation_letter_file' => UploadedFile::fake()->create('surat-resmi-jelas.pdf', 150, 'application/pdf'),
+        ])->assertRedirect(route('mahasiswa.dashboard'));
+
+        $this->assertDatabaseHas('internships', [
+            'id' => $internshipId,
+            'status' => 'letter_issued',
+            'company_confirmation_status' => 'pending',
+        ]);
+    }
 }

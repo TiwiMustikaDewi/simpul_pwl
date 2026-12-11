@@ -18,7 +18,13 @@ class DashboardController extends Controller
             'students' => DB::table('students')->count(),
             'supervisors' => DB::table('supervisors')->count(),
             'companies' => DB::table('companies')->count(),
-            'pending' => DB::table('internships')->where('status', 'pending')->count(),
+            'pending' => DB::table('internships')
+                ->where('status', 'pending')
+                ->orWhere(function ($query): void {
+                    $query->where('status', 'letter_issued')
+                        ->where('company_confirmation_status', 'pending');
+                })
+                ->count(),
             // KP disetujui / berjalan yang belum punya dosen pembimbing
             'unassigned' => DB::table('internships')
                 ->whereIn('status', ['approved', 'in_progress'])
